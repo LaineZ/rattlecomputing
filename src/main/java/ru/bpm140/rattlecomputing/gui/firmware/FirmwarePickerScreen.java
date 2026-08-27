@@ -1,4 +1,4 @@
-package ru.bpm140.rattlecomputing.screens.firmware;
+package ru.bpm140.rattlecomputing.gui.firmware;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;

@@ -11,24 +11,37 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
+import ru.bpm140.rattlecomputing.Config;
 import ru.bpm140.rattlecomputing.Rattlecomputing;
 import ru.bpm140.rattlecomputing.items.CartridgeItem;
 import ru.bpm140.rattlecomputing.menus.McuBlockMenu;
+import ru.bpm140.rattlecomputing.network.store.CPUClientStore;
 import ru.bpm140.rattlecomputing.network.packets.CPUStatePacket;
+import ru.bpm140.rattlecomputing.network.packets.TextScreenPacket;
 import ru.bpm140.rattlecomputing.soc.SystemOnChip;
-import ru.bpm140.rottenmangal.CPUSnapshot;
+import ru.bpm140.rottenmangal.CPUStatus;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 public class McuBlockEntity extends BaseContainerBlockEntity {
     public static final int INVENTORY_SIZE = 1;
     private NonNullList<ItemStack> items = NonNullList.withSize(INVENTORY_SIZE, ItemStack.EMPTY);
     public SystemOnChip soc = new SystemOnChip();
+    private List<String> terminalLines = new ArrayList<>();
+    private StringBuilder currentLine = new StringBuilder();
+    private boolean terminalDirty = false;
+
+    private static final int MAX_ROWS = 6;
+    private static final int MAX_COLS = 11;
 
     public final ItemStackHandler inventory = new ItemStackHandler(1) {
         @Override
@@ -40,6 +53,7 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
 
     public McuBlockEntity(BlockPos pos, BlockState blockState) {
         super(Rattlecomputing.MCU_BLOCK_ENTITY.get(), pos, blockState);
+        soc.cpu.addListener(this::handleUartChar);
     }
 
     @Override
@@ -69,14 +83,61 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
 
     public void tick() {
         if (level == null || level.isClientSide) return;
-        soc.tick();
-        if (soc.isChanged()) {
-            setChanged();
+
+        if (soc.consumeResetRequested()) {
+            terminalLines.clear();
+            currentLine.setLength(0);
+            terminalDirty = true;
+        }
+
+        soc.tick(Config.stepsPerTick);
+
+        boolean dirty = false;
+
+        if (soc.isCpuStateChanged()) {
+            dirty = true;
             PacketDistributor.sendToPlayersTrackingChunk(
                     (ServerLevel) getLevel(),
                     new ChunkPos(getBlockPos()),
                     new CPUStatePacket(getBlockPos(), soc.cpu.getState())
             );
+        }
+
+        if (terminalDirty) {
+            terminalDirty = false;
+            dirty = true;
+            PacketDistributor.sendToPlayersTrackingChunk(
+                    (ServerLevel) getLevel(),
+                    new ChunkPos(getBlockPos()),
+                    new TextScreenPacket(getBlockPos(), List.copyOf(terminalLines))
+            );
+        }
+
+        if (dirty) {
+            setChanged();
+        }
+    }
+
+    private void handleUartChar(char c) {
+        if (c == '\n' || c == '\r') {
+            if (currentLine.length() > 0) {
+                terminalLines.add(currentLine.toString());
+                currentLine.setLength(0);
+                if (terminalLines.size() > MAX_ROWS) {
+                    terminalLines.remove(0);
+                }
+                terminalDirty = true;
+            }
+        } else if (c == '\b' || c == 127) {
+            if (currentLine.length() > 0) {
+                currentLine.deleteCharAt(currentLine.length() - 1);
+            }
+        } else if (c >= 32 && c < 127) { // printable characters
+            currentLine.append(c);
+            if (currentLine.length() > MAX_COLS) {
+                currentLine.deleteCharAt(0);
+            }
+            terminalDirty = true;
         }
     }
 
@@ -108,51 +169,80 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
         super.loadAdditional(tag, provider);
         if (tag.contains("cpustate")) {
             soc.deserializeNBT(provider, tag.getCompound("cpustate"));
+
+            Level level = getLevel();
+
+            if (level instanceof ServerLevel serverLevel) {
+                soc.deserializeNBTFile(serverLevel);
+            }
+
         }
 
         if (tag.contains("inv")) {
             inventory.deserializeNBT(provider, tag.getCompound("inv"));
         }
-    }
 
-    public CPUSnapshot getSnapshot() {
-        return soc.cpu.takeSnapshot();
+        if (tag.contains("terminal")) {
+            var term = tag.getCompound("terminal");
+            terminalLines.clear();
+            for (int i = 0; term.contains("l" + i); i++) {
+                terminalLines.add(term.getString("l" + i));
+            }
+        }
     }
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {
+        Level level = getLevel();
+
+        if (level instanceof ServerLevel serverLevel) {
+            soc.serializeNBTFile(serverLevel);
+        }
+
         super.saveAdditional(tag, provider);
         tag.put("inv", inventory.serializeNBT(provider));
         tag.put("cpustate", soc.serializeNBT(provider));
+
+        var term = new CompoundTag();
+        for (int i = 0; i < terminalLines.size(); i++) {
+            term.putString("l" + i, terminalLines.get(i));
+        }
+        tag.put("terminal", term);
     }
 
-//    @Override
-//    public CompoundTag getUpdateTag(HolderLookup.Provider provider) {
-//        CompoundTag tag = new CompoundTag();
-//        tag.putByte("state", (byte)soc.cpu.getState().ordinal());
-//        return tag;
-//    }
-//
-//    @Override
-//    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider provider) {
-//        if (tag.contains("state")) {
-//            var state = tag.getInt("state");
-//        }
-//    }
-//
-//    @Override
-//    public ClientboundBlockEntityDataPacket getUpdatePacket() {
-//        return ClientboundBlockEntityDataPacket.create(this);
-//    }
-
-
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider provider) {
+        CompoundTag tag = new CompoundTag();
+        tag.put("cpustate", soc.serializeUpdateTag(provider));
+        var term = new CompoundTag();
+        for (int i = 0; i < terminalLines.size(); i++) {
+            term.putString("l" + i, terminalLines.get(i));
+        }
+        tag.put("terminal", term);
+        return tag;
+    }
 
     @Override
-    public void setChanged() {
-        super.setChanged();
-
-        if (level != null && !level.isClientSide) {
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider provider) {
+        if (level == null || level.isClientSide) {
+            if (tag.contains("cpustate")) {
+                var cpuTag = tag.getCompound("cpustate");
+                var state = CPUStatus.CPUState.values()[cpuTag.getByte("state")];
+                List<String> terminal = new ArrayList<>();
+                if (tag.contains("terminal")) {
+                    var term = tag.getCompound("terminal");
+                    for (int i = 0; term.contains("l" + i); i++) {
+                        terminal.add(term.getString("l" + i));
+                    }
+                }
+                byte[] fb = cpuTag.getByteArray("framebuffer");
+                CPUClientStore.applyFull(getBlockPos(), new CPUClientStore.CpuSnapshot(state, terminal, fb));
+            }
         }
+    }
+
+    @Override
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 }

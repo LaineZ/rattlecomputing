@@ -1,4 +1,4 @@
-package ru.bpm140.rattlecomputing.screens.immediate;
+package ru.bpm140.rattlecomputing.gui.immediate;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;

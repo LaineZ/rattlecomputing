@@ -22,6 +22,8 @@ public class Config {
 
     private static final ModConfigSpec.IntValue MAGIC_NUMBER = BUILDER.comment("A magic number").defineInRange("magicNumber", 42, 0, Integer.MAX_VALUE);
 
+    private static final ModConfigSpec.IntValue STEPS_PER_TICK = BUILDER.comment("How many CPU instructions to simulate per game tick").defineInRange("stepsPerTick", 10000, 1, Integer.MAX_VALUE);
+
     public static final ModConfigSpec.ConfigValue<String> MAGIC_NUMBER_INTRODUCTION = BUILDER.comment("What you want the introduction message to be for the magic number").define("magicNumberIntroduction", "The magic number is... ");
 
     // a list of strings that are treated as resource locations for items
@@ -31,6 +33,7 @@ public class Config {
 
     public static boolean logDirtBlock;
     public static int magicNumber;
+    public static int stepsPerTick;
     public static String magicNumberIntroduction;
     public static Set<Item> items;
 
@@ -42,6 +45,7 @@ public class Config {
     static void onLoad(final ModConfigEvent event) {
         logDirtBlock = LOG_DIRT_BLOCK.get();
         magicNumber = MAGIC_NUMBER.get();
+        stepsPerTick = STEPS_PER_TICK.get();
         magicNumberIntroduction = MAGIC_NUMBER_INTRODUCTION.get();
 
         // convert the list of strings into a set of items

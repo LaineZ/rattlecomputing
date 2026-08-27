@@ -1,27 +1,26 @@
 package ru.bpm140.rattlecomputing.screens;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
 import ru.bpm140.rattlecomputing.DisplayTexture;
-import ru.bpm140.rattlecomputing.Rattlecomputing;
+import ru.bpm140.rattlecomputing.gui.components.TextScreen;
 import ru.bpm140.rattlecomputing.menus.McuBlockMenu;
-import ru.bpm140.rattlecomputing.network.CPUClientStore;
+import ru.bpm140.rattlecomputing.network.store.CPUClientStore;
 import ru.bpm140.rattlecomputing.network.packets.SetCPUStatusPacket;
-import ru.bpm140.rattlecomputing.screens.components.SMDButton;
-import ru.bpm140.rattlecomputing.screens.immediate.LEDGlow;
+import ru.bpm140.rattlecomputing.gui.components.SMDButton;
+import ru.bpm140.rattlecomputing.gui.immediate.LEDGlow;
 import ru.bpm140.rottenmangal.CPUSnapshot;
 import ru.bpm140.rottenmangal.CPUStatus;
+
+import java.util.List;
 
 @OnlyIn(Dist.CLIENT)
 public class McuBlockScreen extends AbstractContainerScreen<McuBlockMenu> implements CPUClientStore.CpuListener {
@@ -35,14 +34,11 @@ public class McuBlockScreen extends AbstractContainerScreen<McuBlockMenu> implem
     private static final int LED_GLOW_HEIGHT = 7;
 
     private CPUSnapshot snapshot = new CPUSnapshot();
+    private TextScreen terminal;
 
     private final LEDGlow LED = LEDGlow.GREEN();
     private final LEDGlow failLED = LEDGlow.RED();
     private final LEDGlow runLED = LEDGlow.GREEN();
-
-    private static final ResourceLocation SMALL_FONT = ResourceLocation.fromNamespaceAndPath(Rattlecomputing.MODID,
-            "4x6");
-    private static final Style STYLE = Style.EMPTY.withFont(SMALL_FONT);
 
     public McuBlockScreen(McuBlockMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
@@ -51,12 +47,32 @@ public class McuBlockScreen extends AbstractContainerScreen<McuBlockMenu> implem
     @Override
     protected void init() {
         super.init();
-
         this.addRenderableWidget(new SMDButton(leftPos + 16, topPos + 32, btn ->
                 PacketDistributor.sendToServer(new SetCPUStatusPacket(menu.mcuBlockEntity.getBlockPos(), SetCPUStatusPacket.Action.POWER))));
         this.addRenderableWidget(new SMDButton(leftPos + 16, topPos + 40, btn ->
                 PacketDistributor.sendToServer(new SetCPUStatusPacket(menu.mcuBlockEntity.getBlockPos(), SetCPUStatusPacket.Action.RESET))));
         CPUClientStore.subscribe(this);
+
+        this.terminal = new TextScreen(leftPos + 108, topPos + 15, 11, 6);
+        this.addRenderableOnly(terminal);
+
+        var stored = CPUClientStore.get(menu.mcuBlockEntity.getBlockPos());
+        snapshot.state = stored.state();
+        applyTerminal(stored.terminal());
+        applyFramebuffer(stored.framebuffer());
+    }
+
+    private void applyTerminal(List<String> lines) {
+        if (terminal == null) return;
+        for (int i = 0; i < 6; i++) {
+            terminal.setLine(i, i < lines.size() ? lines.get(i) : "");
+        }
+    }
+
+    private void applyFramebuffer(byte[] fb) {
+        if (fb != null && fb.length > 0) {
+            displayTexture.update(fb);
+        }
     }
 
     @Override
@@ -74,34 +90,6 @@ public class McuBlockScreen extends AbstractContainerScreen<McuBlockMenu> implem
         LED.render(guiGraphics,leftPos + 15, topPos + 47, LED_GLOW_WIDTH, LED_GLOW_HEIGHT);
         runLED.render(guiGraphics, leftPos + 15, topPos + 47 + baseOffset, LED_GLOW_WIDTH, LED_GLOW_HEIGHT);
         failLED.render(guiGraphics,leftPos + 15, topPos + 47 + (baseOffset * 2), LED_GLOW_WIDTH, LED_GLOW_HEIGHT);
-
-        Component text = Component.literal("Test").withStyle(STYLE);
-        Component text2 = Component.literal("message").withStyle(STYLE);
-
-
-        this.font.drawInBatch(
-                text,
-                leftPos + 109, topPos + 13,
-                0xFFFFFF,
-                false,
-                guiGraphics.pose().last().pose(),
-                guiGraphics.bufferSource(),
-                Font.DisplayMode.NORMAL,
-                0,
-                15728880 // what the fuck
-        );
-
-        this.font.drawInBatch(
-                text2,
-                leftPos + 109, topPos + 20,
-                0xFFFFFF,
-                false,
-                guiGraphics.pose().last().pose(),
-                guiGraphics.bufferSource(),
-                Font.DisplayMode.NORMAL,
-                0,
-                15728880 // what the fuck
-        );
 
         if (snapshot.state == CPUStatus.CPUState.RUNNING) {
             runLED.intensity = 1.0f;
@@ -127,10 +115,12 @@ public class McuBlockScreen extends AbstractContainerScreen<McuBlockMenu> implem
     }
 
     @Override
-    public void onCpuUpdate(BlockPos pos, CPUStatus.CPUState state) {
+    public void onCpuUpdate(BlockPos pos, CPUClientStore.CpuSnapshot update) {
         var pizda = menu.mcuBlockEntity.getBlockPos();
         if (pos.equals(pizda)) {
-            this.snapshot.state = state;
+            this.snapshot.state = update.state();
+            applyTerminal(update.terminal());
+            applyFramebuffer(update.framebuffer());
         }
     }
 }

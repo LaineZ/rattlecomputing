@@ -16,7 +16,7 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.network.PacketDistributor;
 import ru.bpm140.rattlecomputing.network.packets.FirmwareUploadPacket;
 import ru.bpm140.rattlecomputing.screens.Modal;
-import ru.bpm140.rattlecomputing.screens.firmware.FirmwarePickerScreen;
+import ru.bpm140.rattlecomputing.gui.firmware.FirmwarePickerScreen;
 
 import java.io.IOException;
 import java.nio.file.Files;

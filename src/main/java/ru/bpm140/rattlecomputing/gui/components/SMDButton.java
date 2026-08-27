@@ -1,4 +1,4 @@
-package ru.bpm140.rattlecomputing.screens.components;
+package ru.bpm140.rattlecomputing.gui.components;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;

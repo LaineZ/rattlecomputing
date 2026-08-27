@@ -5,6 +5,7 @@ import ru.bpm140.rattlecomputing.network.server.CPUStateHandler;
 import ru.bpm140.rattlecomputing.network.server.FirmwareUploadHandler;
 import ru.bpm140.rattlecomputing.network.server.SelfDestructHandler;
 import ru.bpm140.rattlecomputing.network.server.SetCPUStatusHandler;
+import ru.bpm140.rattlecomputing.network.server.TextScreenPacketHandler;
 
 public class Networking {
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -14,5 +15,6 @@ public class Networking {
         FirmwareUploadHandler.register(registrar);
         SetCPUStatusHandler.register(registrar);
         CPUStateHandler.register(registrar);
+        TextScreenPacketHandler.register(registrar);
     }
 }
