@@ -9,6 +9,12 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import ru.bpm140.rattlecomputing.blockentities.McuBlockEntity;
 
 public class DebuggerItem extends Item {
+    private static final int MCAUSE_CSR = 0x342;
+    private static final int MTVAL_CSR = 0x343;
+    private static final int MSTATUS_CSR = 0x300;
+    private static final int MEPC_CSR = 0x341;
+    private static final int MTVEC_CSR = 0x305;
+
     public DebuggerItem(Properties properties) {
         super(properties);
     }
@@ -30,14 +36,15 @@ public class DebuggerItem extends Item {
             if (be instanceof McuBlockEntity mcu) {
                 var snapshot = mcu.soc.cpu.takeSnapshot();
                 player.sendSystemMessage(Component.literal(String.format("MCAUSE=0x%08X MTVAL=0x%08X MSTATUS=0x%06X",
-                                        snapshot.mcause, snapshot.mtval, snapshot.mstatus)));
+                                        snapshot.csrState.get(MCAUSE_CSR), snapshot.csrState.get(MTVAL_CSR),
+                                        snapshot.csrState.get(MSTATUS_CSR))));
                 var registersString = new StringBuilder();
                 for (int x = 0; x < 32; x++) {
                     registersString.append(String.format("x%02d=0x%08X ", x, snapshot.registers[x]));
                 }
                 player.sendSystemMessage(Component.literal(registersString.toString()));
                 player.sendSystemMessage(Component.literal(String.format("State: %s PC: 0x%08X MEPC: 0x%08X MTVEC: 0x%08X",
-                        snapshot.state, snapshot.pc, snapshot.mepc, snapshot.mtvec)));
+                        snapshot.state, snapshot.pc, snapshot.csrState.get(MEPC_CSR), snapshot.csrState.get(MTVEC_CSR))));
 
             }
         }

@@ -91,6 +91,8 @@ public class McuBlock extends Block implements EntityBlock {
                                     stack);
                         }
                     }
+
+                    mcu.unregister();
                 }
             }
         }

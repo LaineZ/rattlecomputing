@@ -17,7 +17,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
-import ru.bpm140.rattlecomputing.Config;
 import ru.bpm140.rattlecomputing.Rattlecomputing;
 import ru.bpm140.rattlecomputing.items.CartridgeItem;
 import ru.bpm140.rattlecomputing.menus.McuBlockMenu;
@@ -25,6 +24,7 @@ import ru.bpm140.rattlecomputing.network.store.CPUClientStore;
 import ru.bpm140.rattlecomputing.network.packets.CPUStatePacket;
 import ru.bpm140.rattlecomputing.network.packets.TextScreenPacket;
 import ru.bpm140.rattlecomputing.soc.AnsiTerminal;
+import ru.bpm140.rattlecomputing.soc.CpuScheduler;
 import ru.bpm140.rattlecomputing.soc.SystemOnChip;
 import ru.bpm140.rottenmangal.CPUStatus;
 
@@ -32,13 +32,18 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.locks.LockSupport;
+import java.util.function.Supplier;
 
 public class McuBlockEntity extends BaseContainerBlockEntity {
     public static final int INVENTORY_SIZE = 1;
     private NonNullList<ItemStack> items = NonNullList.withSize(INVENTORY_SIZE, ItemStack.EMPTY);
     public SystemOnChip soc = new SystemOnChip();
     private final AnsiTerminal terminal = new AnsiTerminal();
-    private boolean terminalDirty = false;
+    private boolean registered = false;
+    private List<String> lastSentTerminal = List.of();
+    private final AtomicBoolean sliceInProgress = new AtomicBoolean(false);
 
     public final ItemStackHandler inventory = new ItemStackHandler(1) {
         @Override
@@ -51,6 +56,71 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
     public McuBlockEntity(BlockPos pos, BlockState blockState) {
         super(Rattlecomputing.MCU_BLOCK_ENTITY.get(), pos, blockState);
         soc.cpu.addListener(this::handleUartChar);
+    }
+
+    public void ensureRegistered() {
+        if (!registered) {
+            registered = true;
+            CpuScheduler.get().register(this);
+        }
+    }
+
+    public void unregister() {
+        if (registered) {
+            registered = false;
+            CpuScheduler.get().unregister(this);
+        }
+    }
+
+    public boolean tryAcquireSliceWork() {
+        return sliceInProgress.compareAndSet(false, true);
+    }
+
+    public void releaseSliceWork() {
+        sliceInProgress.set(false);
+    }
+
+    public void runSlice(long sliceNanos, long targetHz) {
+        long sliceStart = System.nanoTime();
+        long cycleQuota = Math.max(1, targetHz * sliceNanos / 1_000_000_000L);
+        int steps = 0;
+        boolean changed = false;
+
+        if (soc.consumeResetRequested()) {
+            terminal.reset();
+            soc.markCpuStateChanged();
+            changed = true;
+        }
+
+        CPUStatus.CPUState before = soc.cpu.getState();
+        if (before == CPUStatus.CPUState.RUNNING) {
+            while (soc.cpu.getState() == CPUStatus.CPUState.RUNNING
+                    && steps < cycleQuota
+                    && (System.nanoTime() - sliceStart) < sliceNanos) {
+                soc.cpu.step();
+                steps++;
+                changed = true;
+            }
+        }
+        if (soc.cpu.getState() != before) {
+            soc.markCpuStateChanged();
+            changed = true;
+        }
+
+        if (changed) {
+            soc.publishPeripherals(terminal.getLines(), soc.cpu.getState());
+        }
+    }
+
+    public <T> T withPausedCpu(Supplier<T> action) {
+        while (!tryAcquireSliceWork()) {
+            LockSupport.parkNanos(200_000L);
+        }
+        try {
+            return action.get();
+        } finally {
+            releaseSliceWork();
+        }
     }
 
     @Override
@@ -80,32 +150,29 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
 
     public void tick() {
         if (level == null || level.isClientSide) return;
+        ensureRegistered();
 
-        if (soc.consumeResetRequested()) {
-            terminal.reset();
-            terminalDirty = true;
-        }
-
-        soc.tick(Config.stepsPerTick);
+        var snap = soc.drainPeripherals();
+        if (snap == null) return;
 
         boolean dirty = false;
 
-        if (soc.isCpuStateChanged()) {
+        if (soc.consumeCpuStateChanged()) {
             dirty = true;
             PacketDistributor.sendToPlayersTrackingChunk(
                     (ServerLevel) getLevel(),
                     new ChunkPos(getBlockPos()),
-                    new CPUStatePacket(getBlockPos(), soc.cpu.getState())
+                    new CPUStatePacket(getBlockPos(), snap.state())
             );
         }
 
-        if (terminalDirty) {
-            terminalDirty = false;
+        if (!snap.terminal().equals(lastSentTerminal)) {
+            lastSentTerminal = snap.terminal();
             dirty = true;
             PacketDistributor.sendToPlayersTrackingChunk(
                     (ServerLevel) getLevel(),
                     new ChunkPos(getBlockPos()),
-                    new TextScreenPacket(getBlockPos(), terminal.getLines())
+                    new TextScreenPacket(getBlockPos(), snap.terminal())
             );
         }
 
@@ -116,10 +183,6 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
 
     private void handleUartChar(char c) {
         terminal.write(c);
-        if (terminal.isDirty()) {
-            terminal.consumeDirty();
-            terminalDirty = true;
-        }
     }
 
     public void toggleSoc(ServerPlayer interactionPlayer) {
@@ -187,12 +250,17 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
         Level level = getLevel();
 
         if (level instanceof ServerLevel serverLevel) {
-            soc.serializeNBTFile(serverLevel);
+            withPausedCpu(() -> {
+                soc.serializeNBTFile(serverLevel);
+                return null;
+            });
         }
 
         super.saveAdditional(tag, provider);
         tag.put("inv", inventory.serializeNBT(provider));
-        tag.put("cpustate", soc.serializeNBT(provider));
+
+        var cpuTag = withPausedCpu(() -> soc.serializeNBT(provider));
+        tag.put("cpustate", cpuTag);
 
         var term = new CompoundTag();
         var terminalLines = terminal.getLines();
