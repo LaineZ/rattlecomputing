@@ -54,9 +54,9 @@ public class SystemOnChip implements INBTSerializable<CompoundTag> {
         resetRequested = true;
     }
 
-    public void reset() {
+    public void reset(boolean off) {
         if (cpu.getState() == CPUStatus.CPUState.RUNNING) {
-            cpu.reset(false);
+            cpu.reset(off);
             cpuStateChanged = true;
             resetRequested = true;
         }

@@ -24,6 +24,7 @@ import ru.bpm140.rattlecomputing.menus.McuBlockMenu;
 import ru.bpm140.rattlecomputing.network.store.CPUClientStore;
 import ru.bpm140.rattlecomputing.network.packets.CPUStatePacket;
 import ru.bpm140.rattlecomputing.network.packets.TextScreenPacket;
+import ru.bpm140.rattlecomputing.soc.AnsiTerminal;
 import ru.bpm140.rattlecomputing.soc.SystemOnChip;
 import ru.bpm140.rottenmangal.CPUStatus;
 
@@ -36,12 +37,8 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
     public static final int INVENTORY_SIZE = 1;
     private NonNullList<ItemStack> items = NonNullList.withSize(INVENTORY_SIZE, ItemStack.EMPTY);
     public SystemOnChip soc = new SystemOnChip();
-    private List<String> terminalLines = new ArrayList<>();
-    private StringBuilder currentLine = new StringBuilder();
+    private final AnsiTerminal terminal = new AnsiTerminal();
     private boolean terminalDirty = false;
-
-    private static final int MAX_ROWS = 6;
-    private static final int MAX_COLS = 11;
 
     public final ItemStackHandler inventory = new ItemStackHandler(1) {
         @Override
@@ -85,8 +82,7 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
         if (level == null || level.isClientSide) return;
 
         if (soc.consumeResetRequested()) {
-            terminalLines.clear();
-            currentLine.setLength(0);
+            terminal.reset();
             terminalDirty = true;
         }
 
@@ -109,7 +105,7 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
             PacketDistributor.sendToPlayersTrackingChunk(
                     (ServerLevel) getLevel(),
                     new ChunkPos(getBlockPos()),
-                    new TextScreenPacket(getBlockPos(), List.copyOf(terminalLines))
+                    new TextScreenPacket(getBlockPos(), terminal.getLines())
             );
         }
 
@@ -119,31 +115,22 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
     }
 
     private void handleUartChar(char c) {
-        if (c == '\n' || c == '\r') {
-            if (currentLine.length() > 0) {
-                terminalLines.add(currentLine.toString());
-                currentLine.setLength(0);
-                if (terminalLines.size() > MAX_ROWS) {
-                    terminalLines.remove(0);
-                }
-                terminalDirty = true;
-            }
-        } else if (c == '\b' || c == 127) {
-            if (currentLine.length() > 0) {
-                currentLine.deleteCharAt(currentLine.length() - 1);
-            }
-        } else if (c >= 32 && c < 127) { // printable characters
-            currentLine.append(c);
-            if (currentLine.length() > MAX_COLS) {
-                currentLine.deleteCharAt(0);
-            }
+        terminal.write(c);
+        if (terminal.isDirty()) {
+            terminal.consumeDirty();
             terminalDirty = true;
         }
     }
 
     public void toggleSoc(ServerPlayer interactionPlayer) {
+        if (soc.cpu.getState() == CPUStatus.CPUState.RUNNING) {
+            soc.reset(true);
+            return;
+        }
+
         ItemStack cartridgeStack = inventory.getStackInSlot(0);
         var firmware = CartridgeItem.getFirmwarePath(cartridgeStack);
+
         if (firmware != null) {
             var path = Path.of(firmware);
 
@@ -184,9 +171,13 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
 
         if (tag.contains("terminal")) {
             var term = tag.getCompound("terminal");
-            terminalLines.clear();
-            for (int i = 0; term.contains("l" + i); i++) {
-                terminalLines.add(term.getString("l" + i));
+            List<String> rows = new ArrayList<>();
+            for (int i = 0; i < AnsiTerminal.ROWS; i++) {
+                rows.add(term.contains("l" + i) ? term.getString("l" + i) : "");
+            }
+            terminal.setScreen(rows);
+            if (term.contains("cursor_row") && term.contains("cursor_col")) {
+                terminal.setCursor(term.getInt("cursor_row"), term.getInt("cursor_col"));
             }
         }
     }
@@ -204,9 +195,12 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
         tag.put("cpustate", soc.serializeNBT(provider));
 
         var term = new CompoundTag();
+        var terminalLines = terminal.getLines();
         for (int i = 0; i < terminalLines.size(); i++) {
             term.putString("l" + i, terminalLines.get(i));
         }
+        term.putInt("cursor_row", terminal.getCursorRow());
+        term.putInt("cursor_col", terminal.getCursorCol());
         tag.put("terminal", term);
     }
 
@@ -215,8 +209,8 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
         CompoundTag tag = new CompoundTag();
         tag.put("cpustate", soc.serializeUpdateTag(provider));
         var term = new CompoundTag();
-        for (int i = 0; i < terminalLines.size(); i++) {
-            term.putString("l" + i, terminalLines.get(i));
+        for (int i = 0; i < terminal.getLines().size(); i++) {
+            term.putString("l" + i, terminal.getLines().get(i));
         }
         tag.put("terminal", term);
         return tag;

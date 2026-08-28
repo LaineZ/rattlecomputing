@@ -29,7 +29,7 @@ public class SetCPUStatusHandler {
             }
 
             if (msg.action() == SetCPUStatusPacket.Action.RESET) {
-                mcu.soc.reset();
+                mcu.soc.reset(false);
             }
         }
     }
