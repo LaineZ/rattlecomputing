@@ -55,7 +55,7 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
 
     public McuBlockEntity(BlockPos pos, BlockState blockState) {
         super(Rattlecomputing.MCU_BLOCK_ENTITY.get(), pos, blockState);
-        soc.cpu.addListener(this::handleUartChar);
+        soc.cpu.uartDevice.addListener(this::handleUartChar);
     }
 
     public void ensureRegistered() {

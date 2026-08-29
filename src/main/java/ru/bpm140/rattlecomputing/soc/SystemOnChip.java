@@ -4,24 +4,18 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 import ru.bpm140.rottenmangal.*;
 import ru.bpm140.rottenmangal.devices.FramebufferDevice;
 
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.UncheckedIOException;
+import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.UUID;
-import java.util.zip.GZIPInputStream;
-import java.util.zip.GZIPOutputStream;
 
 public class SystemOnChip implements INBTSerializable<CompoundTag> {
     public final CPU cpu = new CPU();
@@ -143,6 +137,10 @@ public class SystemOnChip implements INBTSerializable<CompoundTag> {
                 .resolve("rattlecomputing/state");
         Path file = worldDir
                 .resolve(uuid + ".dat");
+
+        if (!Files.exists(file)) {
+            return;
+        }
 
         try {
             CompoundTag tag = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
