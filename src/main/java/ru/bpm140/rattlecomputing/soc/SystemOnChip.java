@@ -120,22 +120,18 @@ public class SystemOnChip implements INBTSerializable<CompoundTag> {
 
         try {
             Files.createDirectories(worldDir);
-            var snapshot = cpu.takeSnapshot();
-            if (snapshot.state == CPUStatus.CPUState.RUNNING) {
-                CompoundTag tag = new CompoundTag();
-                int idx = 0;
-                for (MemoryRegion region : cpu.memory) {
-                    if (!region.write) continue;
-                    tag.putInt("mem_count" + idx, idx);
-                    tag.putInt("mem_base" + idx, region.getBase());
-                    tag.putInt("mem_size" + idx, region.getSize());
-                    tag.putByteArray("mem_data" + idx, region.getData());
-                    idx++;
-                }
-                tag.putInt("mem_region_count", idx);
-
-                NbtIo.writeCompressed(tag, file);
+            CompoundTag tag = new CompoundTag();
+            int idx = 0;
+            for (MemoryRegion region : cpu.memory) {
+                tag.putInt("mem_count" + idx, idx);
+                tag.putInt("mem_base" + idx, region.getBase());
+                tag.putInt("mem_size" + idx, region.getSize());
+                tag.putByteArray("mem_data" + idx, region.getData());
+                idx++;
             }
+            tag.putInt("mem_region_count", idx);
+
+            NbtIo.writeCompressed(tag, file);
         } catch (Exception e) {
             e.printStackTrace();
         }

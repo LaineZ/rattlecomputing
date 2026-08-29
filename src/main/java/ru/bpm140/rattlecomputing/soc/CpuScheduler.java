@@ -17,6 +17,8 @@ public final class CpuScheduler implements AutoCloseable {
     public static final int POOL_SIZE = 4;
     public static final long SLICE_TICKRATE = 16_000_000L;
     public static final long TARGET_HZ = 1000000;
+    public volatile boolean running = true;
+
 
     private static final AtomicInteger POOL_THREADS = new AtomicInteger(1);
     private static volatile CpuScheduler INSTANCE;
@@ -83,6 +85,10 @@ public final class CpuScheduler implements AutoCloseable {
     }
 
     private void pumpSlices() {
+        if (!running) {
+            return;
+        }
+
         for (McuBlockEntity mcu : active) {
             if (!mcu.tryAcquireSliceWork()) {
                 continue;

@@ -215,17 +215,37 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
     }
 
     @Override
+    public void onLoad() {
+        super.onLoad();
+
+        Level level = getLevel();
+
+        if (level instanceof ServerLevel serverLevel) {
+            soc.deserializeNBTFile(serverLevel);
+        }
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        super.onChunkUnloaded();
+
+        Level level = getLevel();
+
+        if (level instanceof ServerLevel serverLevel) {
+            withPausedCpu(() -> {
+                soc.serializeNBTFile(serverLevel);
+                return null;
+            });
+
+            unregister();
+        }
+    }
+
+    @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider provider) {
         super.loadAdditional(tag, provider);
         if (tag.contains("cpustate")) {
             soc.deserializeNBT(provider, tag.getCompound("cpustate"));
-
-            Level level = getLevel();
-
-            if (level instanceof ServerLevel serverLevel) {
-                soc.deserializeNBTFile(serverLevel);
-            }
-
         }
 
         if (tag.contains("inv")) {
@@ -247,15 +267,6 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {
-        Level level = getLevel();
-
-        if (level instanceof ServerLevel serverLevel) {
-            withPausedCpu(() -> {
-                soc.serializeNBTFile(serverLevel);
-                return null;
-            });
-        }
-
         super.saveAdditional(tag, provider);
         tag.put("inv", inventory.serializeNBT(provider));
 
