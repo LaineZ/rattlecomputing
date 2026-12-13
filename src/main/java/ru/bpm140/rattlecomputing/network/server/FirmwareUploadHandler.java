@@ -26,7 +26,6 @@ public class FirmwareUploadHandler {
         ctx.enqueueWork(() -> {
             ServerPlayer player = (ServerPlayer) ctx.player();
             ServerLevel level = player.serverLevel();
-
             ItemStack stack = player.getMainHandItem();
 
             if (!(stack.getItem() instanceof CartridgeItem)) return;
@@ -42,6 +41,12 @@ public class FirmwareUploadHandler {
                 Path file = worldDir.resolve(id);
 
                 Path original = Path.of(msg.originalPath());
+
+                var size = msg.data().length / 1024;
+
+                if (size > 32) {
+                    return;
+                }
 
                 Files.write(file, msg.data());
 
