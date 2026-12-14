@@ -9,11 +9,15 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import org.jetbrains.annotations.Nullable;
 import ru.bpm140.rattlecomputing.Rattlecomputing;
 import ru.bpm140.rattlecomputing.blocks.RedstoneModuleBlock;
 import ru.bpm140.rattlecomputing.soc.BusNetwork;
 import ru.bpm140.rottenmangal.interfaces.Device;
+
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicIntegerArray;
 
 public class RedstoneModuleBlockEntity extends BlockEntity {
     public static final int MIN_ADDRESS = 0;
@@ -28,7 +32,6 @@ public class RedstoneModuleBlockEntity extends BlockEntity {
 
     public RedstoneModuleBlockEntity(BlockPos pos, BlockState blockState) {
         super(Rattlecomputing.REDSTONE_MODULE_BLOCK_ENTITY.get(), pos, blockState);
-        device.output = blockState.getValue(RedstoneModuleBlock.POWER) & 0xF;
     }
 
     public void tick() {
@@ -36,14 +39,25 @@ public class RedstoneModuleBlockEntity extends BlockEntity {
             return;
         }
 
-        Direction inputSide = getBlockState().getValue(RedstoneModuleBlock.FACING);
-        device.input = level.getSignal(worldPosition.relative(inputSide), inputSide.getOpposite()) & 0xF;
+        // input reading
+        for (Direction direction : Direction.values()) {
+            int side = direction.get3DDataValue();
 
-        int output = device.output & 0xF;
-        BlockState state = getBlockState();
+            device.input.set(
+                    side,
+                    level.getSignal(
+                            worldPosition.relative(direction),
+                            direction.getOpposite()
+                    ) & 0xF
+            );
+        }
 
-        if (state.getValue(RedstoneModuleBlock.POWER) != output) {
-            level.setBlock(worldPosition, state.setValue(RedstoneModuleBlock.POWER, output), Block.UPDATE_ALL);
+        // output setting
+        if (device.outputDirty.getAndSet(false)) {
+            level.updateNeighborsAt(
+                    worldPosition,
+                    getBlockState().getBlock()
+            );
         }
     }
 
@@ -92,6 +106,10 @@ public class RedstoneModuleBlockEntity extends BlockEntity {
         }
     }
 
+    public int getOutputSignal(Direction side) {
+        return device.output.get(side.ordinal()) & 0xF;
+    }
+
     @Override
     public void onLoad() {
         super.onLoad();
@@ -117,8 +135,9 @@ public class RedstoneModuleBlockEntity extends BlockEntity {
     }
 
     private final class BusDevice implements Device {
-        private volatile int output;
-        private volatile int input;
+        private final AtomicIntegerArray input = new AtomicIntegerArray(6);
+        private final AtomicIntegerArray output = new AtomicIntegerArray(6);
+        private final AtomicBoolean outputDirty = new AtomicBoolean(false);
 
         @Override
         public int typeId() {
@@ -128,11 +147,24 @@ public class RedstoneModuleBlockEntity extends BlockEntity {
         @Override
         public int handle(int value, boolean read) {
             if (read) {
-                return input & 0xF;
+                int result = 0;
+
+                for (int side = 0; side < 6; side++) {
+                    result |= (input.get(side) & 0xF) << (side * 4);
+                }
+
+                return result;
             }
 
-            output = value & 0xF;
-            return output;
+            for (int side = 0; side < 6; side++) {
+                int newOutput = (value >>> (side * 4)) & 0xF;
+
+                if (output.getAndSet(side, newOutput) != newOutput) {
+                    outputDirty.set(true);
+                }
+            }
+
+            return value & 0x00FF_FFFF;
         }
     }
 }

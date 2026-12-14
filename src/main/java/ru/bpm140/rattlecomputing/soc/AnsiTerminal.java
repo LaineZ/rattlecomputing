@@ -178,7 +178,9 @@ public class AnsiTerminal {
 
     private void newline() {
         if (cursorRow == ROWS - 1) {
-            System.arraycopy(screen, 1, screen, 0, ROWS - 1);
+            for (int row = 1; row < ROWS; row++) {
+                System.arraycopy(screen[row], 0, screen[row - 1], 0, COLS);
+            }
             Arrays.fill(screen[ROWS - 1], ' ');
         } else {
             cursorRow++;
