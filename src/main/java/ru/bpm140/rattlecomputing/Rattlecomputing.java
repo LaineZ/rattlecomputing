@@ -38,7 +38,10 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.slf4j.Logger;
 import ru.bpm140.rattlecomputing.blockentities.McuBlockEntity;
+import ru.bpm140.rattlecomputing.blockentities.RedstoneModuleBlockEntity;
+import ru.bpm140.rattlecomputing.blocks.BusCableBlock;
 import ru.bpm140.rattlecomputing.blocks.McuBlock;
+import ru.bpm140.rattlecomputing.blocks.RedstoneModuleBlock;
 import ru.bpm140.rattlecomputing.items.CartridgeItem;
 import ru.bpm140.rattlecomputing.items.DebuggerItem;
 import ru.bpm140.rattlecomputing.menus.McuBlockMenu;
@@ -79,6 +82,20 @@ public class Rattlecomputing {
                             .sound(SoundType.STONE)
                     )
             );
+    public static final DeferredBlock<Block> BUS_CABLE =
+            BLOCKS.register("bus_cable",
+                    () -> new BusCableBlock(BlockBehaviour.Properties.of()
+                            .strength(1.5f)
+                            .sound(SoundType.STONE)
+                    )
+            );
+    public static final DeferredBlock<Block> REDSTONE_MODULE =
+            BLOCKS.register("redstone_module",
+                    () -> new RedstoneModuleBlock(BlockBehaviour.Properties.of()
+                            .strength(2.0f)
+                            .sound(SoundType.STONE)
+                    )
+            );
 
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
@@ -88,9 +105,27 @@ public class Rattlecomputing {
                             McuBlockEntity::new,
                             MCU_BLOCK.get()
                     ).build(null));
+    public static final Supplier<BlockEntityType<RedstoneModuleBlockEntity>> REDSTONE_MODULE_BLOCK_ENTITY =
+            BLOCK_ENTITIES.register("redstone_module",
+                    () -> BlockEntityType.Builder.of(
+                            RedstoneModuleBlockEntity::new,
+                            REDSTONE_MODULE.get()
+                    ).build(null));
     public static final DeferredItem<Item> MCU_BLOCK_ITEM =
             ITEMS.register("mcu_block",
                     () -> new BlockItem(MCU_BLOCK.get(),
+                            new Item.Properties()
+                    )
+            );
+    public static final DeferredItem<Item> BUS_CABLE_ITEM =
+            ITEMS.register("bus_cable",
+                    () -> new BlockItem(BUS_CABLE.get(),
+                            new Item.Properties()
+                    )
+            );
+    public static final DeferredItem<Item> REDSTONE_MODULE_ITEM =
+            ITEMS.register("redstone_module",
+                    () -> new BlockItem(REDSTONE_MODULE.get(),
                             new Item.Properties()
                     )
             );
@@ -99,6 +134,8 @@ public class Rattlecomputing {
         output.accept(DEBUGGER_ITEM.get());
         output.accept(MCU_BLOCK_ITEM.get().getDefaultInstance());
         output.accept(CARTRIDGE_ITEM.get().getDefaultInstance());
+        output.accept(BUS_CABLE_ITEM.get().getDefaultInstance());
+        output.accept(REDSTONE_MODULE_ITEM.get().getDefaultInstance());
     }).build());
 
     // The constructor for the mod class is the first code that is run when your mod is loaded.

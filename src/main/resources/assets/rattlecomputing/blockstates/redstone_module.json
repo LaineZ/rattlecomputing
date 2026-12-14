@@ -1,0 +1,5 @@
+{
+  "variants": {
+    "": { "model": "rattlecomputing:block/redstone_module" }
+  }
+}

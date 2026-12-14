@@ -24,6 +24,7 @@ import ru.bpm140.rattlecomputing.network.store.CPUClientStore;
 import ru.bpm140.rattlecomputing.network.packets.CPUStatePacket;
 import ru.bpm140.rattlecomputing.network.packets.TextScreenPacket;
 import ru.bpm140.rattlecomputing.soc.AnsiTerminal;
+import ru.bpm140.rattlecomputing.soc.BusNetwork;
 import ru.bpm140.rattlecomputing.soc.CpuScheduler;
 import ru.bpm140.rattlecomputing.soc.SystemOnChip;
 import ru.bpm140.rottenmangal.CPUStatus;
@@ -31,26 +32,41 @@ import ru.bpm140.rottenmangal.CPUStatus;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.Supplier;
 
 public class McuBlockEntity extends BaseContainerBlockEntity {
     public static final int INVENTORY_SIZE = 1;
-    private NonNullList<ItemStack> items = NonNullList.withSize(INVENTORY_SIZE, ItemStack.EMPTY);
     public SystemOnChip soc = new SystemOnChip();
     private final AnsiTerminal terminal = new AnsiTerminal();
     private boolean registered = false;
     private List<String> lastSentTerminal = List.of();
+    private CPUStatus.CPUState lastSentState = null;
     private final AtomicBoolean sliceInProgress = new AtomicBoolean(false);
+    private final Map<BlockPos, Integer> attachedBusAddresses = new HashMap<>();
+    private boolean busDirty = true;
+    private int busScanTicker = 0;
 
-    public final ItemStackHandler inventory = new ItemStackHandler(1) {
+    public final McuInventory inventory = new McuInventory(INVENTORY_SIZE) {
         @Override
         protected void onContentsChanged(int slot) {
             setChanged();
         }
     };
+
+    public static class McuInventory extends ItemStackHandler {
+        public McuInventory(int size) {
+            super(size);
+        }
+
+        public NonNullList<ItemStack> getStacks() {
+            return stacks;
+        }
+    }
 
 
     public McuBlockEntity(BlockPos pos, BlockState blockState) {
@@ -135,12 +151,24 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
 
     @Override
     protected NonNullList<ItemStack> getItems() {
-        return items;
+        return inventory.getStacks();
     }
 
     @Override
     protected void setItems(NonNullList<ItemStack> items) {
-        this.items = items;
+        NonNullList<ItemStack> stacks = inventory.getStacks();
+        for (int i = 0; i < stacks.size(); i++) {
+            stacks.set(i, i < items.size() ? items.get(i) : ItemStack.EMPTY);
+        }
+    }
+
+    @Override
+    public void clearContent() {
+        NonNullList<ItemStack> stacks = inventory.getStacks();
+        for (int i = 0; i < stacks.size(); i++) {
+            stacks.set(i, ItemStack.EMPTY);
+        }
+        setChanged();
     }
 
     @Override
@@ -152,12 +180,21 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
         if (level == null || level.isClientSide) return;
         ensureRegistered();
 
+        busScanTicker += 1;
+
+        if (busDirty || busScanTicker >= 20) {
+            busDirty = false;
+            busScanTicker = 0;
+            refreshBus();
+        }
+
         var snap = soc.drainPeripherals();
         if (snap == null) return;
 
         boolean dirty = false;
 
-        if (soc.consumeCpuStateChanged()) {
+        if (soc.consumeCpuStateChanged() || snap.state() != lastSentState) {
+            lastSentState = snap.state();
             dirty = true;
             PacketDistributor.sendToPlayersTrackingChunk(
                     (ServerLevel) getLevel(),
@@ -178,6 +215,63 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
 
         if (dirty) {
             setChanged();
+        }
+    }
+
+    public void requestBusRescan() {
+        busDirty = true;
+    }
+
+    public void detachBusDevices() {
+        for (Map.Entry<BlockPos, Integer> entry : attachedBusAddresses.entrySet()) {
+            if (level != null && level.getBlockEntity(entry.getKey()) instanceof RedstoneModuleBlockEntity module) {
+                soc.cpu.bus.detach(entry.getValue(), module.getDevice());
+                module.clearController(this);
+            } else {
+                soc.cpu.bus.detach(entry.getValue());
+            }
+        }
+
+        attachedBusAddresses.clear();
+    }
+
+    private void refreshBus() {
+        if (!(level instanceof ServerLevel serverLevel)) {
+            return;
+        }
+
+        Map<BlockPos, RedstoneModuleBlockEntity> found = BusNetwork.collectDevices(serverLevel, getBlockPos());
+
+        var attachedIterator = attachedBusAddresses.entrySet().iterator();
+
+        while (attachedIterator.hasNext()) {
+            var attached = attachedIterator.next();
+            RedstoneModuleBlockEntity module = found.get(attached.getKey());
+
+            if (module == null) {
+                soc.cpu.bus.detach(attached.getValue());
+                attachedIterator.remove();
+            } else if (module.getBusAddress() != attached.getValue()) {
+                soc.cpu.bus.detach(attached.getValue(), module.getDevice());
+                module.clearController(this);
+                attachedIterator.remove();
+            }
+        }
+
+        for (Map.Entry<BlockPos, RedstoneModuleBlockEntity> entry : found.entrySet()) {
+            if (attachedBusAddresses.containsKey(entry.getKey())) {
+                continue;
+            }
+
+            RedstoneModuleBlockEntity module = entry.getValue();
+            int address = module.getBusAddress();
+
+            if (soc.cpu.bus.attach(address, module.getDevice())) {
+                attachedBusAddresses.put(entry.getKey(), address);
+                module.setController(this);
+            } else {
+                Rattlecomputing.LOGGER.warn("Bus address {} is already in use at {}", address, entry.getKey());
+            }
         }
     }
 
@@ -222,6 +316,7 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
 
         if (level instanceof ServerLevel serverLevel) {
             soc.deserializeNBTFile(serverLevel);
+            requestBusRescan();
         }
     }
 
@@ -237,6 +332,7 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
                 return null;
             });
 
+            detachBusDevices();
             unregister();
         }
     }

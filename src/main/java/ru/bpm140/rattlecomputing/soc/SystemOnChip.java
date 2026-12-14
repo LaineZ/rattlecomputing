@@ -19,7 +19,6 @@ import java.util.UUID;
 
 public class SystemOnChip implements INBTSerializable<CompoundTag> {
     public final CPU cpu = new CPU();
-    public final Bus bus = new Bus();
     public final FramebufferDevice internalFramebuffer = new FramebufferDevice(40, 34);
     private boolean resetRequested = false;
     private UUID uuid = UUID.randomUUID();
@@ -205,6 +204,11 @@ public class SystemOnChip implements INBTSerializable<CompoundTag> {
         }
 
         cpu.restoreFromSnapshot(snapshot);
+        synchronized (peripheralLock) {
+            cachedState = snapshot.state;
+            peripheralsDirty = true;
+        }
+        markCpuStateChanged();
         if (compoundTag.hasUUID("id")) {
             uuid = compoundTag.getUUID("id");
         }
