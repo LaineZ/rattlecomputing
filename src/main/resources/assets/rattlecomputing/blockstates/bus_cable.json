@@ -1,5 +1,31 @@
 {
-  "variants": {
-    "": { "model": "rattlecomputing:block/bus_cable" }
-  }
+  "multipart": [
+    {
+      "apply": { "model": "rattlecomputing:block/bus_cable" }
+    },
+    {
+      "when": { "north": "true" },
+      "apply": { "model": "rattlecomputing:block/bus_cable_arm" }
+    },
+    {
+      "when": { "east": "true" },
+      "apply": { "model": "rattlecomputing:block/bus_cable_arm", "y": 90 }
+    },
+    {
+      "when": { "south": "true" },
+      "apply": { "model": "rattlecomputing:block/bus_cable_arm", "y": 180 }
+    },
+    {
+      "when": { "west": "true" },
+      "apply": { "model": "rattlecomputing:block/bus_cable_arm", "y": 270 }
+    },
+    {
+      "when": { "up": "true" },
+      "apply": { "model": "rattlecomputing:block/bus_cable_arm", "x": 270 }
+    },
+    {
+      "when": { "down": "true" },
+      "apply": { "model": "rattlecomputing:block/bus_cable_arm", "x": 90 }
+    }
+  ]
 }

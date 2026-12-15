@@ -87,6 +87,8 @@ public class Rattlecomputing {
                     () -> new BusCableBlock(BlockBehaviour.Properties.of()
                             .strength(1.5f)
                             .sound(SoundType.STONE)
+                            .noOcclusion()
+                            .dynamicShape()
                     )
             );
     public static final DeferredBlock<Block> REDSTONE_MODULE =
