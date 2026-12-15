@@ -96,6 +96,9 @@ public final class CpuScheduler implements AutoCloseable {
             try {
                 pool.execute(() -> {
                     try {
+                        if (!active.contains(mcu)) {
+                            return;
+                        }
                         mcu.runSlice(SLICE_TICKRATE, TARGET_HZ);
                     } finally {
                         mcu.releaseSliceWork();

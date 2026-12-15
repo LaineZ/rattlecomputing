@@ -79,6 +79,7 @@ public class McuBlock extends Block implements EntityBlock {
 
             if (be instanceof McuBlockEntity mcu) {
                 if (level instanceof ServerLevel serverLevel) {
+                    mcu.unregister();
 
                     mcu.withPausedCpu(() -> {
                         mcu.soc.serializeNBTFile(serverLevel);
@@ -98,7 +99,6 @@ public class McuBlock extends Block implements EntityBlock {
                     }
 
                     mcu.detachBusDevices();
-                    mcu.unregister();
                 }
             }
         }

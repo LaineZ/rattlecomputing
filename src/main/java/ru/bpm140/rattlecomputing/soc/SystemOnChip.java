@@ -185,6 +185,10 @@ public class SystemOnChip implements INBTSerializable<CompoundTag> {
         return cpuTag;
     }
 
+    public UUID uuid() {
+        return this.uuid;
+    }
+
     @Override
     public void deserializeNBT(HolderLookup.Provider provider, CompoundTag compoundTag) {
         var snapshot = new CPUSnapshot();

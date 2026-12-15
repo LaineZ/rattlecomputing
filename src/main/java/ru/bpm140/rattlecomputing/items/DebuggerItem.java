@@ -44,6 +44,7 @@ public class DebuggerItem extends Item {
 
             if (be instanceof McuBlockEntity mcu) {
                 var snapshot = mcu.soc.cpu.takeSnapshot();
+                player.sendSystemMessage(Component.literal(String.format("UUID: %s", mcu.soc.uuid())));
                 player.sendSystemMessage(Component.literal(String.format("MCAUSE=0x%08X MTVAL=0x%08X MSTATUS=0x%06X",
                                         snapshot.csrState.get(MCAUSE_CSR), snapshot.csrState.get(MTVAL_CSR),
                                         snapshot.csrState.get(MSTATUS_CSR))));

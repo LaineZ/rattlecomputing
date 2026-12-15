@@ -332,13 +332,14 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
         Level level = getLevel();
 
         if (level instanceof ServerLevel serverLevel) {
+            unregister();
+
             withPausedCpu(() -> {
                 soc.serializeNBTFile(serverLevel);
                 return null;
             });
 
             detachBusDevices();
-            unregister();
         }
     }
 
