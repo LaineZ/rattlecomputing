@@ -5,22 +5,18 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import org.jetbrains.annotations.Nullable;
 import ru.bpm140.rattlecomputing.Rattlecomputing;
-import ru.bpm140.rattlecomputing.blocks.RedstoneModuleBlock;
 import ru.bpm140.rattlecomputing.soc.BusNetwork;
-import ru.bpm140.rottenmangal.interfaces.Device;
+import ru.bpm140.rottenmangal.lsbus.LSDevice;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicIntegerArray;
 
 public class RedstoneModuleBlockEntity extends BlockEntity {
-    public static final int MIN_ADDRESS = 0;
+    public static final int MIN_ADDRESS = 1;
     public static final int MAX_ADDRESS = 255;
     public static final int BUS_TYPE = 1;
 
@@ -61,7 +57,7 @@ public class RedstoneModuleBlockEntity extends BlockEntity {
         }
     }
 
-    public Device getDevice() {
+    public LSDevice getDevice() {
         return device;
     }
 
@@ -134,7 +130,7 @@ public class RedstoneModuleBlockEntity extends BlockEntity {
         tag.putInt("bus_address", busAddress);
     }
 
-    private final class BusDevice implements Device {
+    private final class BusDevice implements LSDevice {
         private final AtomicIntegerArray input = new AtomicIntegerArray(6);
         private final AtomicIntegerArray output = new AtomicIntegerArray(6);
         private final AtomicBoolean outputDirty = new AtomicBoolean(false);

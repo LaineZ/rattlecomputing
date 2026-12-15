@@ -71,7 +71,7 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
 
     public McuBlockEntity(BlockPos pos, BlockState blockState) {
         super(Rattlecomputing.MCU_BLOCK_ENTITY.get(), pos, blockState);
-        soc.cpu.uartDevice.addListener(this::handleUartChar);
+        soc.uartDevice.addListener(this::handleUartChar);
     }
 
     public void ensureRegistered() {
@@ -104,6 +104,7 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
 
         if (soc.consumeResetRequested()) {
             terminal.reset();
+            soc.uartDevice.clear();
             soc.markCpuStateChanged();
             changed = true;
         }
@@ -188,6 +189,10 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
             refreshBus();
         }
 
+        if (soc.uartDevice.flush()) {
+            soc.publishPeripherals(terminal.getLines(), soc.cpu.getState());
+        }
+
         var snap = soc.drainPeripherals();
         if (snap == null) return;
 
@@ -225,10 +230,10 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
     public void detachBusDevices() {
         for (Map.Entry<BlockPos, Integer> entry : attachedBusAddresses.entrySet()) {
             if (level != null && level.getBlockEntity(entry.getKey()) instanceof RedstoneModuleBlockEntity module) {
-                soc.cpu.bus.detach(entry.getValue(), module.getDevice());
+                soc.cpu.lsbus.detach(entry.getValue(), module.getDevice());
                 module.clearController(this);
             } else {
-                soc.cpu.bus.detach(entry.getValue());
+                soc.cpu.lsbus.detach(entry.getValue());
             }
         }
 
@@ -249,10 +254,10 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
             RedstoneModuleBlockEntity module = found.get(attached.getKey());
 
             if (module == null) {
-                soc.cpu.bus.detach(attached.getValue());
+                soc.cpu.lsbus.detach(attached.getValue());
                 attachedIterator.remove();
             } else if (module.getBusAddress() != attached.getValue()) {
-                soc.cpu.bus.detach(attached.getValue(), module.getDevice());
+                soc.cpu.lsbus.detach(attached.getValue(), module.getDevice());
                 module.clearController(this);
                 attachedIterator.remove();
             }
@@ -266,7 +271,7 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
             RedstoneModuleBlockEntity module = entry.getValue();
             int address = module.getBusAddress();
 
-            if (soc.cpu.bus.attach(address, module.getDevice())) {
+            if (soc.cpu.lsbus.attach(address, module.getDevice())) {
                 attachedBusAddresses.put(entry.getKey(), address);
                 module.setController(this);
             } else {

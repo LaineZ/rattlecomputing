@@ -48,8 +48,8 @@ public class DebuggerItem extends Item {
                                         snapshot.csrState.get(MCAUSE_CSR), snapshot.csrState.get(MTVAL_CSR),
                                         snapshot.csrState.get(MSTATUS_CSR))));
                 var registersString = new StringBuilder();
-                for (int x = 0; x < 32; x++) {
-                    registersString.append(String.format("x%02d=0x%08X ", x, snapshot.registers[x]));
+                for (int x = 1; x < 32; x++) {
+                    registersString.append(String.format("x%02d=0x%08X ", x  , snapshot.registers[x]));
                 }
                 player.sendSystemMessage(Component.literal(registersString.toString()));
                 player.sendSystemMessage(Component.literal(String.format("State: %s PC: 0x%08X MEPC: 0x%08X MTVEC: 0x%08X",

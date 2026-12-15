@@ -8,9 +8,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 import ru.bpm140.rottenmangal.*;
-import ru.bpm140.rottenmangal.devices.FramebufferDevice;
+import ru.bpm140.rottenmangal.lsbus.devices.UartDevice;
 
-import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
@@ -19,14 +18,13 @@ import java.util.UUID;
 
 public class SystemOnChip implements INBTSerializable<CompoundTag> {
     public final CPU cpu = new CPU();
-    public final FramebufferDevice internalFramebuffer = new FramebufferDevice(40, 34);
+    public final UartDevice uartDevice = new UartDevice();
     private boolean resetRequested = false;
     private UUID uuid = UUID.randomUUID();
 
     // Thread-safe mailbox: worker threads publish peripheral output here, the server main thread drains it once per game tick (the 20 TPS boundary).
     private final Object peripheralLock = new Object();
     private List<String> cachedTerminal = List.of();
-    private byte[] cachedFramebuffer = new byte[0];
     private CPUStatus.CPUState cachedState = CPUStatus.CPUState.HALTED;
     private boolean peripheralsDirty = true;
     private volatile boolean cpuStateChanged = false;
@@ -36,6 +34,7 @@ public class SystemOnChip implements INBTSerializable<CompoundTag> {
     public SystemOnChip() {
         var memory = new MemoryRegion(0x80000000, 16 * 1024 * 1024, true, true);
         cpu.memory.add(memory);
+        cpu.lsbus.attach(0, uartDevice);
     }
 
     public void markCpuStateChanged() {
@@ -93,7 +92,7 @@ public class SystemOnChip implements INBTSerializable<CompoundTag> {
     }
 
     public boolean hasObservableChanges() {
-        return cpuStateChanged || internalFramebuffer.isDirty();
+        return cpuStateChanged;
     }
 
     public CompoundTag serializeUpdateTag(HolderLookup.Provider provider) {
