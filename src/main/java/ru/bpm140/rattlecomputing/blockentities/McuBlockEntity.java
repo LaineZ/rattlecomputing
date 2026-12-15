@@ -55,6 +55,17 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
         @Override
         protected void onContentsChanged(int slot) {
             setChanged();
+
+            if (level == null || level.isClientSide) {
+                return;
+            }
+
+            if (soc.cpu.getState() == CPUStatus.CPUState.RUNNING) {
+                withPausedCpu(() -> {
+                    soc.reset(true);
+                    return null;
+                });
+            }
         }
     };
 
