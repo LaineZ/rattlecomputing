@@ -1,6 +1,12 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/cube",
   "textures": {
-    "all": "minecraft:block/redstone_block"
+    "up": "rattlecomputing:block/redstone/top",
+    "down": "rattlecomputing:block/redstone/bottom",
+    "north": "rattlecomputing:block/redstone/north",
+    "south": "rattlecomputing:block/redstone/south",
+    "east": "rattlecomputing:block/redstone/east",
+    "west": "rattlecomputing:block/redstone/west",
+    "particle": "rattlecomputing:block/redstone/top"
   }
 }
