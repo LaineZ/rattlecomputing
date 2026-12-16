@@ -7,12 +7,13 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import ru.bpm140.rattlecomputing.Rattlecomputing;
+import ru.bpm140.rattlecomputing.blocks.ColorLampBlock;
 import ru.bpm140.rattlecomputing.client.ClientPacketHandler;
 import ru.bpm140.rottenmangal.lsbus.LSDevice;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class ColorLampBlockEntity extends LSBusBlockEntity {
-    private int color = 0xFFFFFF;
+    private int color = 0x000000;
     private final BusDevice device = new BusDevice();
 
     public ColorLampBlockEntity(BlockPos pos, BlockState blockState) {
@@ -37,18 +38,6 @@ public class ColorLampBlockEntity extends LSBusBlockEntity {
         return Math.max(1, max * 15 / 255);
     }
 
-    private void updateAuxLight() {
-        if (level == null || level.isClientSide) {
-            return;
-        }
-
-        var lightManager = level.getAuxLightManager(worldPosition);
-
-        if (lightManager != null) {
-            lightManager.setLightAt(worldPosition, getLightLevel());
-        }
-    }
-
     public void tick() {
         if (level == null || level.isClientSide) {
             return;
@@ -57,7 +46,19 @@ public class ColorLampBlockEntity extends LSBusBlockEntity {
         if (device.color.get() != color) {
             color = device.color.get();
             setChanged();
-            updateAuxLight();
+
+            int light = getLightLevel();
+
+            BlockState state = level.getBlockState(worldPosition);
+
+            if (state.getValue(ColorLampBlock.LIGHT_LEVEL) != light) {
+                level.setBlock(
+                        worldPosition,
+                        state.setValue(ColorLampBlock.LIGHT_LEVEL, light),
+                        Block.UPDATE_ALL
+                );
+            }
+
             level.sendBlockUpdated(
                     worldPosition,
                     getBlockState(),
@@ -80,7 +81,6 @@ public class ColorLampBlockEntity extends LSBusBlockEntity {
     @Override
     public void onLoad() {
         super.onLoad();
-        updateAuxLight();
     }
 
     @Override
@@ -100,13 +100,11 @@ public class ColorLampBlockEntity extends LSBusBlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider provider) {
         super.loadAdditional(tag, provider);
 
-        int previous = color;
-
         if (tag.contains("color")) {
             color = tag.getInt("color") & 0xFFFFFF;
         }
 
-        if (level != null && level.isClientSide && color != previous) {
+        if (level != null && level.isClientSide) {
             ClientPacketHandler.refreshBlockRender(worldPosition);
         }
     }
@@ -131,7 +129,7 @@ public class ColorLampBlockEntity extends LSBusBlockEntity {
 
     private final class BusDevice implements LSDevice {
         private final AtomicInteger color =
-                new AtomicInteger(0xFFFFFF);
+                new AtomicInteger(0x000000);
 
         @Override
         public int typeId() {

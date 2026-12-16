@@ -9,23 +9,29 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import org.jetbrains.annotations.Nullable;
 import ru.bpm140.rattlecomputing.blockentities.ColorLampBlockEntity;
 
 public class ColorLampBlock extends Block implements EntityBlock, ILSBusBlock {
+
+    public static final IntegerProperty LIGHT_LEVEL =
+            IntegerProperty.create("light_level", 0, 15);
+
     public ColorLampBlock(Properties properties) {
-        super(properties);
+        super(properties.lightLevel(state -> state.getValue(LIGHT_LEVEL)));
+
+        registerDefaultState(
+                stateDefinition.any().setValue(LIGHT_LEVEL, 0)
+        );
     }
 
     @Override
-    public boolean hasDynamicLightEmission(BlockState state) {
-        return true;
-    }
-
-    @Override
-    public int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {
-        var lightManager = level.getAuxLightManager(pos);
-        return lightManager != null ? lightManager.getLightAt(pos) : 0;
+    protected void createBlockStateDefinition(
+            StateDefinition.Builder<Block, BlockState> builder
+    ) {
+        builder.add(LIGHT_LEVEL);
     }
 
     @Override
