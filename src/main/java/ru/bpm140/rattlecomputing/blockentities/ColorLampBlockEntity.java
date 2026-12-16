@@ -1,0 +1,151 @@
+package ru.bpm140.rattlecomputing.blockentities;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import ru.bpm140.rattlecomputing.Rattlecomputing;
+import ru.bpm140.rattlecomputing.client.ClientPacketHandler;
+import ru.bpm140.rottenmangal.lsbus.LSDevice;
+import java.util.concurrent.atomic.AtomicInteger;
+
+public class ColorLampBlockEntity extends LSBusBlockEntity {
+    private int color = 0xFFFFFF;
+    private final BusDevice device = new BusDevice();
+
+    public ColorLampBlockEntity(BlockPos pos, BlockState blockState) {
+        super(Rattlecomputing.COLOR_LAMP_BLOCK_ENTITY.get(), pos, blockState);
+    }
+
+    public int getColor() {
+        return color;
+    }
+
+    public int getLightLevel() {
+        int rgb = color & 0xFFFFFF;
+        int r = (rgb >> 16) & 0xFF;
+        int g = (rgb >> 8) & 0xFF;
+        int b = rgb & 0xFF;
+        int max = Math.max(r, Math.max(g, b));
+
+        if (max == 0) {
+            return 0;
+        }
+
+        return Math.max(1, max * 15 / 255);
+    }
+
+    private void updateAuxLight() {
+        if (level == null || level.isClientSide) {
+            return;
+        }
+
+        var lightManager = level.getAuxLightManager(worldPosition);
+
+        if (lightManager != null) {
+            lightManager.setLightAt(worldPosition, getLightLevel());
+        }
+    }
+
+    public void tick() {
+        if (level == null || level.isClientSide) {
+            return;
+        }
+
+        if (device.color.get() != color) {
+            color = device.color.get();
+            setChanged();
+            updateAuxLight();
+            level.sendBlockUpdated(
+                    worldPosition,
+                    getBlockState(),
+                    getBlockState(),
+                    Block.UPDATE_ALL
+            );
+        }
+    }
+
+    @Override
+    public int getBusType() {
+        return 3;
+    }
+
+    @Override
+    public LSDevice getDevice() {
+        return device;
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        updateAuxLight();
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+
+        if (level != null && !level.isClientSide) {
+            var lightManager = level.getAuxLightManager(worldPosition);
+
+            if (lightManager != null) {
+                lightManager.removeLightAt(worldPosition);
+            }
+        }
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider provider) {
+        super.loadAdditional(tag, provider);
+
+        int previous = color;
+
+        if (tag.contains("color")) {
+            color = tag.getInt("color") & 0xFFFFFF;
+        }
+
+        if (level != null && level.isClientSide && color != previous) {
+            ClientPacketHandler.refreshBlockRender(worldPosition);
+        }
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {
+        super.saveAdditional(tag, provider);
+        tag.putInt("color", color);
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider provider) {
+        CompoundTag tag = super.getUpdateTag(provider);
+        tag.putInt("color", color);
+        return tag;
+    }
+
+    @Override
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    private final class BusDevice implements LSDevice {
+        private final AtomicInteger color =
+                new AtomicInteger(0xFFFFFF);
+
+        @Override
+        public int typeId() {
+            return getBusType();
+        }
+
+        @Override
+        public int handle(int value, boolean read) {
+
+            if (!read) {
+                color.set(value & 0xFFFFFF);
+            }
+
+            return color.get();
+        }
+    }
+}

@@ -12,7 +12,9 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import ru.bpm140.rattlecomputing.blockentities.LSBusBlockEntity;
 import ru.bpm140.rattlecomputing.blockentities.RedstoneModuleBlockEntity;
+import ru.bpm140.rattlecomputing.blocks.ILSBusBlock;
 import ru.bpm140.rattlecomputing.blocks.RedstoneModuleBlock;
 import ru.bpm140.rattlecomputing.items.ScrewdriverItem;
 import ru.bpm140.rattlecomputing.screens.McuBlockScreen;
@@ -53,8 +55,8 @@ public class ClientScreens {
             return;
         }
 
-        if (!(minecraft.level.getBlockState(hit.getBlockPos()).getBlock() instanceof RedstoneModuleBlock)
-                || !(minecraft.level.getBlockEntity(hit.getBlockPos()) instanceof RedstoneModuleBlockEntity module)) {
+        if (!(minecraft.level.getBlockState(hit.getBlockPos()).getBlock() instanceof ILSBusBlock)
+                || !(minecraft.level.getBlockEntity(hit.getBlockPos()) instanceof LSBusBlockEntity module)) {
             return;
         }
 

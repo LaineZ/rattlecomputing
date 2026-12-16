@@ -37,9 +37,11 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.slf4j.Logger;
+import ru.bpm140.rattlecomputing.blockentities.ColorLampBlockEntity;
 import ru.bpm140.rattlecomputing.blockentities.McuBlockEntity;
 import ru.bpm140.rattlecomputing.blockentities.RedstoneModuleBlockEntity;
 import ru.bpm140.rattlecomputing.blocks.BusCableBlock;
+import ru.bpm140.rattlecomputing.blocks.ColorLampBlock;
 import ru.bpm140.rattlecomputing.blocks.McuBlock;
 import ru.bpm140.rattlecomputing.blocks.RedstoneModuleBlock;
 import ru.bpm140.rattlecomputing.items.CartridgeItem;
@@ -99,6 +101,13 @@ public class Rattlecomputing {
                             .sound(SoundType.METAL)
                     )
             );
+    public static final DeferredBlock<Block> COLOR_LAMP =
+            BLOCKS.register("color_lamp",
+                    () -> new ColorLampBlock(BlockBehaviour.Properties.of()
+                            .strength(1.5f)
+                            .sound(SoundType.GLASS)
+                    )
+            );
 
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
@@ -113,6 +122,12 @@ public class Rattlecomputing {
                     () -> BlockEntityType.Builder.of(
                             RedstoneModuleBlockEntity::new,
                             REDSTONE_MODULE.get()
+                    ).build(null));
+    public static final Supplier<BlockEntityType<ColorLampBlockEntity>> COLOR_LAMP_BLOCK_ENTITY =
+            BLOCK_ENTITIES.register("color_lamp",
+                    () -> BlockEntityType.Builder.of(
+                            ColorLampBlockEntity::new,
+                            COLOR_LAMP.get()
                     ).build(null));
     public static final DeferredItem<Item> MCU_BLOCK_ITEM =
             ITEMS.register("mcu_block",
@@ -132,6 +147,12 @@ public class Rattlecomputing {
                             new Item.Properties()
                     )
             );
+    public static final DeferredItem<Item> COLOR_LAMP_ITEM =
+            ITEMS.register("color_lamp",
+                    () -> new BlockItem(COLOR_LAMP.get(),
+                            new Item.Properties()
+                    )
+            );
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> RATTLE_COMPUTING_TAB = CREATIVE_MODE_TABS.register("rattle_computing_tab", () ->
             CreativeModeTab.builder().title(Component.translatable("itemGroup.rattlecomputing")).withTabsBefore(CreativeModeTabs.COMBAT).icon(() -> CARTRIDGE_ITEM.get().getDefaultInstance()).displayItems((parameters, output) -> {
         output.accept(DEBUGGER_ITEM.get());
@@ -139,6 +160,7 @@ public class Rattlecomputing {
         output.accept(CARTRIDGE_ITEM.get().getDefaultInstance());
         output.accept(BUS_CABLE_ITEM.get().getDefaultInstance());
         output.accept(REDSTONE_MODULE_ITEM.get().getDefaultInstance());
+        output.accept(COLOR_LAMP_ITEM.get().getDefaultInstance());
         output.accept(SCREWDRIVER_ITEM.get().getDefaultInstance());
     }).build());
 

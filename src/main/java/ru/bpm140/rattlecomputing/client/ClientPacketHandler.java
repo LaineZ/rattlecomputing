@@ -14,4 +14,15 @@ public final class ClientPacketHandler {
     public static void openModuleScreen(BlockPos pos, int address) {
         Minecraft.getInstance().setScreen(new AddressSetupScreen(pos, address));
     }
+
+    public static void refreshBlockRender(BlockPos pos) {
+        Minecraft minecraft = Minecraft.getInstance();
+
+        if (minecraft.levelRenderer != null) {
+            minecraft.levelRenderer.setBlocksDirty(
+                    pos.getX(), pos.getY(), pos.getZ(),
+                    pos.getX(), pos.getY(), pos.getZ()
+            );
+        }
+    }
 }

@@ -3,6 +3,7 @@
   "block.rattlecomputing.mcu_block": "MCU",
   "block.rattlecomputing.bus_cable": "Bus Cable",
   "block.rattlecomputing.redstone_module": "Redstone Module",
+  "block.rattlecomputing.color_lamp": "Color Lamp",
   "item.rattlecomputing.example_item": "Example Item",
   "item.rattlecomputing.cartridge": "Cartridge",
   "item.rattlecomputing.debugger": "Debugger",
