@@ -7,7 +7,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import ru.bpm140.rattlecomputing.blockentities.McuBlockEntity;
-import ru.bpm140.rattlecomputing.blockentities.RedstoneModuleBlockEntity;
 
 public class DebuggerItem extends Item {
     private static final int MCAUSE_CSR = 0x342;
@@ -33,15 +32,6 @@ public class DebuggerItem extends Item {
             if (player == null) {
                 return InteractionResult.FAIL;
             }
-
-            if (be instanceof RedstoneModuleBlockEntity module) {
-                int delta = player.isShiftKeyDown() ? -1 : 1;
-                int address = module.getBusAddress() + delta;
-                module.setBusAddress(address);
-                player.sendSystemMessage(Component.literal("Bus address: " + address));
-                return InteractionResult.SUCCESS;
-            }
-
             if (be instanceof McuBlockEntity mcu) {
                 var snapshot = mcu.soc.cpu.takeSnapshot();
                 player.sendSystemMessage(Component.literal(String.format("UUID: %s", mcu.soc.uuid())));

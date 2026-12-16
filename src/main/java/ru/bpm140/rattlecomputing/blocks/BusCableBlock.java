@@ -10,7 +10,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import ru.bpm140.rattlecomputing.soc.BusNetwork;
+import ru.bpm140.rattlecomputing.soc.LSBusNetwork;
 
 import java.util.Map;
 
@@ -50,7 +50,7 @@ public class BusCableBlock extends Block {
     private static boolean canConnect(BlockState state) {
         return state.getBlock() instanceof BusCableBlock
                 || state.getBlock() instanceof McuBlock
-                || state.getBlock() instanceof RedstoneModuleBlock;
+                || state.getBlock() instanceof ILSBusBlock;
     }
 
     @Override
@@ -77,14 +77,14 @@ public class BusCableBlock extends Block {
         super.onPlace(state, level, pos, oldState, movedByPiston);
 
         if (level instanceof ServerLevel serverLevel) {
-            BusNetwork.requestRescanFrom(serverLevel, pos);
+            LSBusNetwork.requestRescanFrom(serverLevel, pos);
         }
     }
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (state.getBlock() != newState.getBlock() && level instanceof ServerLevel serverLevel) {
-            BusNetwork.requestRescanFrom(serverLevel, pos);
+            LSBusNetwork.requestRescanFrom(serverLevel, pos);
         }
 
         super.onRemove(state, level, pos, newState, movedByPiston);

@@ -15,13 +15,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
-import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import org.jetbrains.annotations.Nullable;
 import ru.bpm140.rattlecomputing.blockentities.RedstoneModuleBlockEntity;
-import ru.bpm140.rattlecomputing.soc.BusNetwork;
+import ru.bpm140.rattlecomputing.soc.LSBusNetwork;
 
-public class RedstoneModuleBlock extends Block implements EntityBlock {
+public class RedstoneModuleBlock extends Block implements EntityBlock, ILSBusBlock {
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
 
     public RedstoneModuleBlock(Properties properties) {
@@ -65,14 +64,14 @@ public class RedstoneModuleBlock extends Block implements EntityBlock {
         super.onPlace(state, level, pos, oldState, movedByPiston);
 
         if (level instanceof ServerLevel serverLevel) {
-            BusNetwork.requestRescanFrom(serverLevel, pos);
+            LSBusNetwork.requestRescanFrom(serverLevel, pos);
         }
     }
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (state.getBlock() != newState.getBlock() && level instanceof ServerLevel serverLevel) {
-            BusNetwork.requestRescanFrom(serverLevel, pos);
+            LSBusNetwork.requestRescanFrom(serverLevel, pos);
         }
 
         super.onRemove(state, level, pos, newState, movedByPiston);

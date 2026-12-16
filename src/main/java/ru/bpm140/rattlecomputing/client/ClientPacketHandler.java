@@ -1,0 +1,17 @@
+package ru.bpm140.rattlecomputing.client;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import ru.bpm140.rattlecomputing.screens.AddressSetupScreen;
+
+@OnlyIn(Dist.CLIENT)
+public final class ClientPacketHandler {
+    private ClientPacketHandler() {
+    }
+
+    public static void openModuleScreen(BlockPos pos, int address) {
+        Minecraft.getInstance().setScreen(new AddressSetupScreen(pos, address));
+    }
+}

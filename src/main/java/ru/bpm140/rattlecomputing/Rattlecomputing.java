@@ -44,8 +44,8 @@ import ru.bpm140.rattlecomputing.blocks.McuBlock;
 import ru.bpm140.rattlecomputing.blocks.RedstoneModuleBlock;
 import ru.bpm140.rattlecomputing.items.CartridgeItem;
 import ru.bpm140.rattlecomputing.items.DebuggerItem;
+import ru.bpm140.rattlecomputing.items.ScrewdriverItem;
 import ru.bpm140.rattlecomputing.menus.McuBlockMenu;
-import net.minecraft.world.level.Level;
 import ru.bpm140.rattlecomputing.network.Networking;
 import ru.bpm140.rattlecomputing.soc.CpuScheduler;
 
@@ -74,19 +74,20 @@ public class Rattlecomputing {
             );
 
     public static final DeferredItem<Item> DEBUGGER_ITEM = ITEMS.register("debugger", () -> new DebuggerItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> SCREWDRIVER_ITEM = ITEMS.register("screwdriver", () -> new ScrewdriverItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<Item> CARTRIDGE_ITEM = ITEMS.register("cartridge", () -> new CartridgeItem(new Item.Properties().stacksTo(1)));
     public static final DeferredBlock<Block> MCU_BLOCK =
             BLOCKS.register("mcu_block",
                     () -> new McuBlock(BlockBehaviour.Properties.of()
                             .strength(2.0f)
-                            .sound(SoundType.STONE)
+                            .sound(SoundType.METAL)
                     )
             );
     public static final DeferredBlock<Block> BUS_CABLE =
             BLOCKS.register("bus_cable",
                     () -> new BusCableBlock(BlockBehaviour.Properties.of()
                             .strength(1.5f)
-                            .sound(SoundType.STONE)
+                            .sound(SoundType.METAL)
                             .noOcclusion()
                             .dynamicShape()
                     )
@@ -95,7 +96,7 @@ public class Rattlecomputing {
             BLOCKS.register("redstone_module",
                     () -> new RedstoneModuleBlock(BlockBehaviour.Properties.of()
                             .strength(2.0f)
-                            .sound(SoundType.STONE)
+                            .sound(SoundType.METAL)
                     )
             );
 
@@ -138,6 +139,7 @@ public class Rattlecomputing {
         output.accept(CARTRIDGE_ITEM.get().getDefaultInstance());
         output.accept(BUS_CABLE_ITEM.get().getDefaultInstance());
         output.accept(REDSTONE_MODULE_ITEM.get().getDefaultInstance());
+        output.accept(SCREWDRIVER_ITEM.get().getDefaultInstance());
     }).build());
 
     // The constructor for the mod class is the first code that is run when your mod is loaded.

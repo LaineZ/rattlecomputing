@@ -4,8 +4,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
+import ru.bpm140.rattlecomputing.blockentities.LSBusBlockEntity;
 import ru.bpm140.rattlecomputing.blockentities.McuBlockEntity;
-import ru.bpm140.rattlecomputing.blockentities.RedstoneModuleBlockEntity;
 import ru.bpm140.rattlecomputing.blocks.BusCableBlock;
 
 import java.util.ArrayDeque;
@@ -15,14 +15,14 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
-public final class BusNetwork {
+public final class LSBusNetwork {
     private static final int MAX_CABLE_BLOCKS = 4096;
 
-    private BusNetwork() {
+    private LSBusNetwork() {
     }
 
-    public static Map<BlockPos, RedstoneModuleBlockEntity> collectDevices(ServerLevel level, BlockPos controllerPos) {
-        Map<BlockPos, RedstoneModuleBlockEntity> devices = new LinkedHashMap<>();
+    public static Map<BlockPos, LSBusBlockEntity> collectDevices(ServerLevel level, BlockPos controllerPos) {
+        Map<BlockPos, LSBusBlockEntity> devices = new LinkedHashMap<>();
         Set<BlockPos> visited = new HashSet<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
 
@@ -37,7 +37,7 @@ public final class BusNetwork {
                 if (visited.add(neighbor)) {
                     queue.add(neighbor);
                 }
-            } else if (level.getBlockEntity(neighbor) instanceof RedstoneModuleBlockEntity module) {
+            } else if (level.getBlockEntity(neighbor) instanceof LSBusBlockEntity module) {
                 devices.putIfAbsent(neighbor, module);
             }
         }
@@ -58,7 +58,7 @@ public final class BusNetwork {
                     if (visited.add(neighbor)) {
                         queue.add(neighbor);
                     }
-                } else if (level.getBlockEntity(neighbor) instanceof RedstoneModuleBlockEntity module) {
+                } else if (level.getBlockEntity(neighbor) instanceof LSBusBlockEntity module) {
                     devices.putIfAbsent(neighbor, module);
                 }
             }

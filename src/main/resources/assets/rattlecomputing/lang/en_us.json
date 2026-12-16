@@ -5,5 +5,10 @@
   "block.rattlecomputing.redstone_module": "Redstone Module",
   "item.rattlecomputing.example_item": "Example Item",
   "item.rattlecomputing.cartridge": "Cartridge",
-  "item.rattlecomputing.debugger": "Debugger"
+  "item.rattlecomputing.debugger": "Debugger",
+  "item.rattlecomputing.screwdriver": "Screwdriver",
+  "gui.rattlecomputing.address": "Address: %s",
+  "gui.rattlecomputing.address_label": "Address",
+  "gui.rattlecomputing.bus_address": "Bus address: %s",
+  "gui.rattlecomputing.configure_address": "[%s] to configure address"
 }

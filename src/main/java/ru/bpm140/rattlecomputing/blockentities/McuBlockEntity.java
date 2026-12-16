@@ -24,7 +24,7 @@ import ru.bpm140.rattlecomputing.network.store.CPUClientStore;
 import ru.bpm140.rattlecomputing.network.packets.CPUStatePacket;
 import ru.bpm140.rattlecomputing.network.packets.TextScreenPacket;
 import ru.bpm140.rattlecomputing.soc.AnsiTerminal;
-import ru.bpm140.rattlecomputing.soc.BusNetwork;
+import ru.bpm140.rattlecomputing.soc.LSBusNetwork;
 import ru.bpm140.rattlecomputing.soc.CpuScheduler;
 import ru.bpm140.rattlecomputing.soc.SystemOnChip;
 import ru.bpm140.rottenmangal.CPUStatus;
@@ -240,7 +240,7 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
 
     public void detachBusDevices() {
         for (Map.Entry<BlockPos, Integer> entry : attachedBusAddresses.entrySet()) {
-            if (level != null && level.getBlockEntity(entry.getKey()) instanceof RedstoneModuleBlockEntity module) {
+            if (level != null && level.getBlockEntity(entry.getKey()) instanceof LSBusBlockEntity module) {
                 soc.cpu.lsbus.detach(entry.getValue(), module.getDevice());
                 module.clearController(this);
             } else {
@@ -256,13 +256,13 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
             return;
         }
 
-        Map<BlockPos, RedstoneModuleBlockEntity> found = BusNetwork.collectDevices(serverLevel, getBlockPos());
+        Map<BlockPos, LSBusBlockEntity> found = LSBusNetwork.collectDevices(serverLevel, getBlockPos());
 
         var attachedIterator = attachedBusAddresses.entrySet().iterator();
 
         while (attachedIterator.hasNext()) {
             var attached = attachedIterator.next();
-            RedstoneModuleBlockEntity module = found.get(attached.getKey());
+            LSBusBlockEntity module = found.get(attached.getKey());
 
             if (module == null) {
                 soc.cpu.lsbus.detach(attached.getValue());
@@ -274,12 +274,12 @@ public class McuBlockEntity extends BaseContainerBlockEntity {
             }
         }
 
-        for (Map.Entry<BlockPos, RedstoneModuleBlockEntity> entry : found.entrySet()) {
+        for (Map.Entry<BlockPos, LSBusBlockEntity> entry : found.entrySet()) {
             if (attachedBusAddresses.containsKey(entry.getKey())) {
                 continue;
             }
 
-            RedstoneModuleBlockEntity module = entry.getValue();
+            LSBusBlockEntity module = entry.getValue();
             int address = module.getBusAddress();
 
             if (soc.cpu.lsbus.attach(address, module.getDevice())) {

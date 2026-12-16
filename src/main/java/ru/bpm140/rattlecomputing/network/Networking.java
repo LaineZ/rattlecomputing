@@ -3,8 +3,10 @@ package ru.bpm140.rattlecomputing.network;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import ru.bpm140.rattlecomputing.network.server.CPUStateHandler;
 import ru.bpm140.rattlecomputing.network.server.FirmwareUploadHandler;
+import ru.bpm140.rattlecomputing.network.server.OpenModuleScreenHandler;
 import ru.bpm140.rattlecomputing.network.server.SelfDestructHandler;
 import ru.bpm140.rattlecomputing.network.server.SetCPUStatusHandler;
+import ru.bpm140.rattlecomputing.network.server.SetAddressHandler;
 import ru.bpm140.rattlecomputing.network.server.TextScreenPacketHandler;
 
 public class Networking {
@@ -16,5 +18,7 @@ public class Networking {
         SetCPUStatusHandler.register(registrar);
         CPUStateHandler.register(registrar);
         TextScreenPacketHandler.register(registrar);
+        OpenModuleScreenHandler.register(registrar);
+        SetAddressHandler.register(registrar);
     }
 }
