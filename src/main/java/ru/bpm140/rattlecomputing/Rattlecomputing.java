@@ -6,7 +6,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.food.FoodProperties;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.Block;
@@ -15,7 +16,6 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.material.MapColor;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -26,9 +26,9 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -39,14 +39,15 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import org.slf4j.Logger;
 import ru.bpm140.rattlecomputing.blockentities.ColorLampBlockEntity;
 import ru.bpm140.rattlecomputing.blockentities.McuBlockEntity;
+import ru.bpm140.rattlecomputing.blockentities.RackBlockEntity;
 import ru.bpm140.rattlecomputing.blockentities.RedstoneModuleBlockEntity;
 import ru.bpm140.rattlecomputing.blocks.BusCableBlock;
 import ru.bpm140.rattlecomputing.blocks.ColorLampBlock;
 import ru.bpm140.rattlecomputing.blocks.McuBlock;
+import ru.bpm140.rattlecomputing.blocks.RackBlock;
 import ru.bpm140.rattlecomputing.blocks.RedstoneModuleBlock;
-import ru.bpm140.rattlecomputing.items.CartridgeItem;
-import ru.bpm140.rattlecomputing.items.DebuggerItem;
-import ru.bpm140.rattlecomputing.items.ScrewdriverItem;
+import ru.bpm140.rattlecomputing.client.RackRenderer;
+import ru.bpm140.rattlecomputing.items.*;
 import ru.bpm140.rattlecomputing.menus.McuBlockMenu;
 import ru.bpm140.rattlecomputing.network.Networking;
 import ru.bpm140.rattlecomputing.soc.CpuScheduler;
@@ -61,6 +62,24 @@ public class Rattlecomputing {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MODID);
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
+
+    public static final DeferredRegister<SoundEvent> SOUND_EVENTS =
+            DeferredRegister.create(BuiltInRegistries.SOUND_EVENT, Rattlecomputing.MODID);
+
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> SOUND_SCREWDRIVER =
+            SOUND_EVENTS.register("screwdriver",
+                    () -> SoundEvent.createVariableRangeEvent(
+                            ResourceLocation.fromNamespaceAndPath(Rattlecomputing.MODID, "screwdriver")
+                    ));
+
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> SOUND_MODULE_INSERT =
+            SOUND_EVENTS.register("module_insert",
+                    () -> SoundEvent.createVariableRangeEvent(
+                            ResourceLocation.fromNamespaceAndPath(Rattlecomputing.MODID, "module_insert")
+                    ));
+
 
     public static final DeferredRegister<MenuType<?>> MENUS =
             DeferredRegister.create(Registries.MENU, MODID);
@@ -78,6 +97,8 @@ public class Rattlecomputing {
     public static final DeferredItem<Item> DEBUGGER_ITEM = ITEMS.register("debugger", () -> new DebuggerItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<Item> SCREWDRIVER_ITEM = ITEMS.register("screwdriver", () -> new ScrewdriverItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<Item> CARTRIDGE_ITEM = ITEMS.register("cartridge", () -> new CartridgeItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> MCU_BOARD_ITEM = ITEMS.register("mcu_board", () -> new McuModuleItem(new Item.Properties()));
+    public static final DeferredItem<Item> MEMORY_BOARD_ITEM = ITEMS.register("memory_board", () -> new MemoryModuleItem(new Item.Properties()));
     public static final DeferredBlock<Block> MCU_BLOCK =
             BLOCKS.register("mcu_block",
                     () -> new McuBlock(BlockBehaviour.Properties.of()
@@ -108,6 +129,14 @@ public class Rattlecomputing {
                             .sound(SoundType.GLASS)
                     )
             );
+    public static final DeferredBlock<Block> RACK =
+            BLOCKS.register("rack",
+                    () -> new RackBlock(BlockBehaviour.Properties.of()
+                            .strength(2.0f)
+                            .sound(SoundType.METAL)
+                            .noOcclusion()
+                    )
+            );
 
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
@@ -128,6 +157,12 @@ public class Rattlecomputing {
                     () -> BlockEntityType.Builder.of(
                             ColorLampBlockEntity::new,
                             COLOR_LAMP.get()
+                    ).build(null));
+    public static final Supplier<BlockEntityType<RackBlockEntity>> RACK_BLOCK_ENTITY =
+            BLOCK_ENTITIES.register("rack",
+                    () -> BlockEntityType.Builder.of(
+                            RackBlockEntity::new,
+                            RACK.get()
                     ).build(null));
     public static final DeferredItem<Item> MCU_BLOCK_ITEM =
             ITEMS.register("mcu_block",
@@ -153,14 +188,23 @@ public class Rattlecomputing {
                             new Item.Properties()
                     )
             );
+    public static final DeferredItem<Item> RACK_ITEM =
+            ITEMS.register("rack",
+                    () -> new BlockItem(RACK.get(),
+                            new Item.Properties()
+                    )
+            );
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> RATTLE_COMPUTING_TAB = CREATIVE_MODE_TABS.register("rattle_computing_tab", () ->
-            CreativeModeTab.builder().title(Component.translatable("itemGroup.rattlecomputing")).withTabsBefore(CreativeModeTabs.COMBAT).icon(() -> CARTRIDGE_ITEM.get().getDefaultInstance()).displayItems((parameters, output) -> {
+            CreativeModeTab.builder().title(Component.translatable("itemGroup.rattlecomputing")).icon(() -> CARTRIDGE_ITEM.get().getDefaultInstance()).displayItems((parameters, output) -> {
         output.accept(DEBUGGER_ITEM.get());
         output.accept(MCU_BLOCK_ITEM.get().getDefaultInstance());
         output.accept(CARTRIDGE_ITEM.get().getDefaultInstance());
         output.accept(BUS_CABLE_ITEM.get().getDefaultInstance());
         output.accept(REDSTONE_MODULE_ITEM.get().getDefaultInstance());
         output.accept(COLOR_LAMP_ITEM.get().getDefaultInstance());
+        output.accept(RACK_ITEM.get().getDefaultInstance());
+        output.accept(MCU_BOARD_ITEM.get().getDefaultInstance());
+        output.accept(MEMORY_BOARD_ITEM.get().getDefaultInstance());
         output.accept(SCREWDRIVER_ITEM.get().getDefaultInstance());
     }).build());
 
@@ -179,6 +223,7 @@ public class Rattlecomputing {
         // Register the Deferred Register to the mod event bus so tabs get registered
         CREATIVE_MODE_TABS.register(modEventBus);
         MENUS.register(modEventBus);
+        SOUND_EVENTS.register(modEventBus);
 
         // Register ourselves for server and other game events we are interested in.
         // Note that this is necessary if and only if we want *this* class (rattlecomputing) to respond directly to events.
@@ -231,6 +276,14 @@ public class Rattlecomputing {
             // Some client setup code
             LOGGER.info("HELLO FROM CLIENT SETUP");
             LOGGER.info("MINECRAFT NAME >> {}", Minecraft.getInstance().getUser().getName());
+        }
+
+        @SubscribeEvent
+        public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+            event.registerBlockEntityRenderer(
+                    Rattlecomputing.RACK_BLOCK_ENTITY.get(),
+                    RackRenderer::new
+            );
         }
     }
 }

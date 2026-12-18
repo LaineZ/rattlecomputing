@@ -1,0 +1,20 @@
+{
+  "screwdriver": {
+    "subtitle": "subtitles.rattlecomputing.screwdriver",
+    "sounds": [
+      {
+        "name": "rattlecomputing:screwdriver",
+        "stream": false
+      }
+    ]
+  },
+  "module_insert": {
+    "subtitle": "subtitles.rattlecomputing.module_insert",
+    "sounds": [
+      {
+        "name": "rattlecomputing:module_insert",
+        "stream": false
+      }
+    ]
+  }
+}
