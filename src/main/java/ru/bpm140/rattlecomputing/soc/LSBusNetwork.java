@@ -5,7 +5,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 import ru.bpm140.rattlecomputing.blockentities.LSBusBlockEntity;
-import ru.bpm140.rattlecomputing.blockentities.McuBlockEntity;
+import ru.bpm140.rattlecomputing.blockentities.RackBlockEntity;
 import ru.bpm140.rattlecomputing.blocks.BusCableBlock;
 
 import java.util.ArrayDeque;
@@ -68,14 +68,17 @@ public final class LSBusNetwork {
     }
 
     public static void requestRescanFrom(ServerLevel level, BlockPos origin) {
-        if (level.getBlockEntity(origin) instanceof McuBlockEntity controller) {
+        if (level.getBlockEntity(origin) instanceof RackBlockEntity controller
+                && controller.hasMcuModule()) {
             controller.requestBusRescan();
         }
 
         for (Direction direction : Direction.values()) {
             BlockPos neighbor = origin.relative(direction);
 
-            if (level.isLoaded(neighbor) && level.getBlockEntity(neighbor) instanceof McuBlockEntity controller) {
+            if (level.isLoaded(neighbor)
+                    && level.getBlockEntity(neighbor) instanceof RackBlockEntity controller
+                    && controller.hasMcuModule()) {
                 controller.requestBusRescan();
             }
         }
@@ -112,7 +115,8 @@ public final class LSBusNetwork {
                     continue;
                 }
 
-                if (level.getBlockEntity(neighbor) instanceof McuBlockEntity controller) {
+                if (level.getBlockEntity(neighbor) instanceof RackBlockEntity controller
+                        && controller.hasMcuModule()) {
                     controller.requestBusRescan();
                 }
 

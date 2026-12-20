@@ -38,12 +38,10 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.slf4j.Logger;
 import ru.bpm140.rattlecomputing.blockentities.ColorLampBlockEntity;
-import ru.bpm140.rattlecomputing.blockentities.McuBlockEntity;
 import ru.bpm140.rattlecomputing.blockentities.RackBlockEntity;
 import ru.bpm140.rattlecomputing.blockentities.RedstoneModuleBlockEntity;
 import ru.bpm140.rattlecomputing.blocks.BusCableBlock;
 import ru.bpm140.rattlecomputing.blocks.ColorLampBlock;
-import ru.bpm140.rattlecomputing.blocks.McuBlock;
 import ru.bpm140.rattlecomputing.blocks.RackBlock;
 import ru.bpm140.rattlecomputing.blocks.RedstoneModuleBlock;
 import ru.bpm140.rattlecomputing.client.RackRenderer;
@@ -90,7 +88,11 @@ public class Rattlecomputing {
                         BlockPos pos = buf.readBlockPos();
                         BlockEntity be = inv.player.level().getBlockEntity(pos);
 
-                        return new McuBlockMenu(id, inv, (McuBlockEntity) be);
+                        if (be instanceof RackBlockEntity rack) {
+                            return new McuBlockMenu(id, inv, rack);
+                        }
+
+                        throw new IllegalStateException("No active MCU in rack at " + pos);
                     })
             );
 
@@ -99,13 +101,6 @@ public class Rattlecomputing {
     public static final DeferredItem<Item> CARTRIDGE_ITEM = ITEMS.register("cartridge", () -> new CartridgeItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<Item> MCU_BOARD_ITEM = ITEMS.register("mcu_board", () -> new McuModuleItem(new Item.Properties()));
     public static final DeferredItem<Item> MEMORY_BOARD_ITEM = ITEMS.register("memory_board", () -> new MemoryModuleItem(new Item.Properties()));
-    public static final DeferredBlock<Block> MCU_BLOCK =
-            BLOCKS.register("mcu_block",
-                    () -> new McuBlock(BlockBehaviour.Properties.of()
-                            .strength(2.0f)
-                            .sound(SoundType.METAL)
-                    )
-            );
     public static final DeferredBlock<Block> BUS_CABLE =
             BLOCKS.register("bus_cable",
                     () -> new BusCableBlock(BlockBehaviour.Properties.of()
@@ -140,12 +135,6 @@ public class Rattlecomputing {
 
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
-    public static final Supplier<BlockEntityType<McuBlockEntity>> MCU_BLOCK_ENTITY =
-            BLOCK_ENTITIES.register("mcu_block",
-                    () -> BlockEntityType.Builder.of(
-                            McuBlockEntity::new,
-                            MCU_BLOCK.get()
-                    ).build(null));
     public static final Supplier<BlockEntityType<RedstoneModuleBlockEntity>> REDSTONE_MODULE_BLOCK_ENTITY =
             BLOCK_ENTITIES.register("redstone_module",
                     () -> BlockEntityType.Builder.of(
@@ -164,12 +153,6 @@ public class Rattlecomputing {
                             RackBlockEntity::new,
                             RACK.get()
                     ).build(null));
-    public static final DeferredItem<Item> MCU_BLOCK_ITEM =
-            ITEMS.register("mcu_block",
-                    () -> new BlockItem(MCU_BLOCK.get(),
-                            new Item.Properties()
-                    )
-            );
     public static final DeferredItem<Item> BUS_CABLE_ITEM =
             ITEMS.register("bus_cable",
                     () -> new BlockItem(BUS_CABLE.get(),
@@ -197,7 +180,6 @@ public class Rattlecomputing {
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> RATTLE_COMPUTING_TAB = CREATIVE_MODE_TABS.register("rattle_computing_tab", () ->
             CreativeModeTab.builder().title(Component.translatable("itemGroup.rattlecomputing")).icon(() -> CARTRIDGE_ITEM.get().getDefaultInstance()).displayItems((parameters, output) -> {
         output.accept(DEBUGGER_ITEM.get());
-        output.accept(MCU_BLOCK_ITEM.get().getDefaultInstance());
         output.accept(CARTRIDGE_ITEM.get().getDefaultInstance());
         output.accept(BUS_CABLE_ITEM.get().getDefaultInstance());
         output.accept(REDSTONE_MODULE_ITEM.get().getDefaultInstance());

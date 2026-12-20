@@ -9,14 +9,19 @@ import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 import ru.bpm140.rottenmangal.*;
 import ru.bpm140.rottenmangal.lsbus.devices.UartDevice;
+import ru.bpm140.rottenmangal.memory.CPURAMRegion;
+import ru.bpm140.rottenmangal.memory.MemoryRegion;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.UUID;
 
 public class SystemOnChip implements INBTSerializable<CompoundTag> {
+    public static final int BASE_MEMORY_SIZE = 128 * 1024;
+
     public final CPU cpu = new CPU();
     public final UartDevice uartDevice = new UartDevice();
     private boolean resetRequested = false;
@@ -32,9 +37,13 @@ public class SystemOnChip implements INBTSerializable<CompoundTag> {
     public record PeripheralSnapshot(List<String> terminal, CPUStatus.CPUState state) {}
 
     public SystemOnChip() {
-        var memory = new MemoryRegion(0x80000000, 16 * 1024 * 1024, true, true);
-        cpu.memory.add(memory);
+        cpu.memory.add(new CPURAMRegion(BASE_MEMORY_SIZE));
         cpu.lsbus.attach(0, uartDevice);
+    }
+
+    public void addAdditionalRAM(int newSize) {
+        cpu.memory.removeIf(region -> region instanceof CPURAMRegion);
+        cpu.memory.add(new CPURAMRegion(BASE_MEMORY_SIZE + newSize));
     }
 
     public void markCpuStateChanged() {
@@ -148,7 +157,10 @@ public class SystemOnChip implements INBTSerializable<CompoundTag> {
                 byte[] data = tag.getByteArray("mem_data" + i);
                 for (MemoryRegion region : cpu.memory) {
                     if (region.getBase() == base) {
-                        region.loadData(data);
+                        int copyLength = Math.min(data.length, region.getSize());
+                        if (copyLength > 0) {
+                            region.loadData(Arrays.copyOf(data, copyLength));
+                        }
                         break;
                     }
                 }

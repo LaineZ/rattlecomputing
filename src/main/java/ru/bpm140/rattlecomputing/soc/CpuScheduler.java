@@ -1,6 +1,6 @@
 package ru.bpm140.rattlecomputing.soc;
 
-import ru.bpm140.rattlecomputing.blockentities.McuBlockEntity;
+import ru.bpm140.rattlecomputing.blockentities.RackBlockEntity;
 
 import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -46,7 +46,7 @@ public final class CpuScheduler implements AutoCloseable {
         }
     }
 
-    private final Set<McuBlockEntity> active = new CopyOnWriteArraySet<>();
+    private final Set<RackBlockEntity> active = new CopyOnWriteArraySet<>();
     private final ThreadPoolExecutor pool;
     private final ScheduledExecutorService pump;
 
@@ -76,11 +76,11 @@ public final class CpuScheduler implements AutoCloseable {
                 SLICE_TICKRATE / 1_000_000L, TimeUnit.MILLISECONDS);
     }
 
-    public void register(McuBlockEntity mcu) {
+    public void register(RackBlockEntity mcu) {
         active.add(mcu);
     }
 
-    public void unregister(McuBlockEntity mcu) {
+    public void unregister(RackBlockEntity mcu) {
         active.remove(mcu);
     }
 
@@ -89,7 +89,7 @@ public final class CpuScheduler implements AutoCloseable {
             return;
         }
 
-        for (McuBlockEntity mcu : active) {
+        for (RackBlockEntity mcu : active) {
             if (!mcu.tryAcquireSliceWork()) {
                 continue;
             }

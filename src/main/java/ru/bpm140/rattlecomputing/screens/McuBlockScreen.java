@@ -48,15 +48,15 @@ public class McuBlockScreen extends AbstractContainerScreen<McuBlockMenu> implem
     protected void init() {
         super.init();
         this.addRenderableWidget(new SMDButton(leftPos + 16, topPos + 32, btn ->
-                PacketDistributor.sendToServer(new SetCPUStatusPacket(menu.mcuBlockEntity.getBlockPos(), SetCPUStatusPacket.Action.POWER))));
+                PacketDistributor.sendToServer(new SetCPUStatusPacket(menu.rackBlockEntity.getBlockPos(), SetCPUStatusPacket.Action.POWER))));
         this.addRenderableWidget(new SMDButton(leftPos + 16, topPos + 40, btn ->
-                PacketDistributor.sendToServer(new SetCPUStatusPacket(menu.mcuBlockEntity.getBlockPos(), SetCPUStatusPacket.Action.RESET))));
+                PacketDistributor.sendToServer(new SetCPUStatusPacket(menu.rackBlockEntity.getBlockPos(), SetCPUStatusPacket.Action.RESET))));
         CPUClientStore.subscribe(this);
 
         this.terminal = new TextScreen(leftPos + 108, topPos + 15, 11, 6);
         this.addRenderableOnly(terminal);
 
-        var stored = CPUClientStore.get(menu.mcuBlockEntity.getBlockPos());
+        var stored = CPUClientStore.get(menu.rackBlockEntity.getBlockPos());
         snapshot.state = stored.state();
         applyTerminal(stored.terminal());
         applyFramebuffer(stored.framebuffer());
@@ -116,7 +116,7 @@ public class McuBlockScreen extends AbstractContainerScreen<McuBlockMenu> implem
 
     @Override
     public void onCpuUpdate(BlockPos pos, CPUClientStore.CpuSnapshot update) {
-        var pizda = menu.mcuBlockEntity.getBlockPos();
+        var pizda = menu.rackBlockEntity.getBlockPos();
         if (pos.equals(pizda)) {
             this.snapshot.state = update.state();
             applyTerminal(update.terminal());

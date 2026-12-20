@@ -5,7 +5,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
-import ru.bpm140.rattlecomputing.blockentities.McuBlockEntity;
+import ru.bpm140.rattlecomputing.blockentities.RackBlockEntity;
 import ru.bpm140.rattlecomputing.network.packets.SetCPUStatusPacket;
 
 public class SetCPUStatusHandler {
@@ -23,13 +23,13 @@ public class SetCPUStatusHandler {
         Level level = player.level();
         BlockEntity be = level.getBlockEntity(msg.pos());
 
-        if (be instanceof McuBlockEntity mcu) {
+        if (be instanceof RackBlockEntity rack && rack.hasMcuModule()) {
             if (msg.action() == SetCPUStatusPacket.Action.POWER) {
-                mcu.toggleSoc(player);
+                rack.toggleSoc(player);
             }
 
             if (msg.action() == SetCPUStatusPacket.Action.RESET) {
-                mcu.soc.reset(false);
+                rack.soc.reset(false);
             }
         }
     }

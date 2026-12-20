@@ -22,7 +22,7 @@ public abstract class LSBusBlockEntity extends BlockEntity {
     private int busAddress = MIN_ADDRESS;
 
     @Nullable
-    private McuBlockEntity controller;
+    private RackBlockEntity controller;
 
     protected LSBusBlockEntity(
             BlockEntityType<?> type,
@@ -62,11 +62,11 @@ public abstract class LSBusBlockEntity extends BlockEntity {
         requestBusRescan();
     }
 
-    public final void setController(McuBlockEntity controller) {
+    public final void setController(RackBlockEntity controller) {
         this.controller = controller;
     }
 
-    public final void clearController(McuBlockEntity controller) {
+    public final void clearController(RackBlockEntity controller) {
         if (this.controller == controller) {
             this.controller = null;
         }

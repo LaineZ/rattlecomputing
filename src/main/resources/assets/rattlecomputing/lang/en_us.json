@@ -1,6 +1,5 @@
 {
     "itemGroup.rattlecomputing": "Rattle Computing",
-    "block.rattlecomputing.mcu_block": "MCU",
     "block.rattlecomputing.bus_cable": "Bus Cable",
     "block.rattlecomputing.redstone_module": "Redstone Module",
     "block.rattlecomputing.color_lamp": "Color Lamp",
@@ -11,6 +10,7 @@
     "item.rattlecomputing.memory_board": "Memory Board",
     "message.rattlecomputing.rack_full": "Rack is full",
     "message.rattlecomputing.board_limit": "Maximum amount boards of this type allowed is: %d",
+    "message.rattlecomputing.cpu_running": "Cannot change while the CPU is running",
     "item.rattlecomputing.debugger": "Debugger",
     "item.rattlecomputing.screwdriver": "Screwdriver",
     "gui.rattlecomputing.address": "Address: %s",

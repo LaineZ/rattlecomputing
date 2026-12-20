@@ -49,7 +49,7 @@ public class BusCableBlock extends Block {
 
     private static boolean canConnect(BlockState state) {
         return state.getBlock() instanceof BusCableBlock
-                || state.getBlock() instanceof McuBlock
+                || state.getBlock() instanceof RackBlock
                 || state.getBlock() instanceof ILSBusBlock;
     }
 

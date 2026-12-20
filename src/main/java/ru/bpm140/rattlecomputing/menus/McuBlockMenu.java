@@ -9,10 +9,10 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
 import ru.bpm140.rattlecomputing.Rattlecomputing;
-import ru.bpm140.rattlecomputing.blockentities.McuBlockEntity;
+import ru.bpm140.rattlecomputing.blockentities.RackBlockEntity;
 
 public class McuBlockMenu extends AbstractContainerMenu {
-    public McuBlockEntity mcuBlockEntity;
+    public RackBlockEntity rackBlockEntity;
 
     public class CartridgeSlot extends SlotItemHandler {
         public CartridgeSlot(IItemHandler itemHandler, int index, int x, int y) {
@@ -25,7 +25,7 @@ public class McuBlockMenu extends AbstractContainerMenu {
         }
     }
 
-    public McuBlockMenu(int id, Inventory playerInventory, McuBlockEntity be) {
+    public McuBlockMenu(int id, Inventory playerInventory, RackBlockEntity be) {
         super(Rattlecomputing.MCU_BLOCK_MENU.get(), id);
         addSlot(new CartridgeSlot(
                 be.inventory,
@@ -56,7 +56,7 @@ public class McuBlockMenu extends AbstractContainerMenu {
             ));
         }
 
-        this.mcuBlockEntity = be;
+        this.rackBlockEntity = be;
     }
 
     @Override
