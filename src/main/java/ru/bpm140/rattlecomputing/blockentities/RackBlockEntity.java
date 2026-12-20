@@ -85,6 +85,14 @@ public class RackBlockEntity extends BaseContainerBlockEntity {
     public RackBlockEntity(BlockPos pos, BlockState blockState) {
         super(Rattlecomputing.RACK_BLOCK_ENTITY.get(), pos, blockState);
         soc.uartDevice.addListener(this::handleUartChar);
+
+        Rattlecomputing.LOGGER.info(
+                "CTOR hash={} pos={} level={} stack:",
+                System.identityHashCode(this),
+                pos,
+                level,
+                new Throwable("BlockEntity creation")
+        );
     }
 
     public enum InsertResult {
@@ -633,8 +641,6 @@ public class RackBlockEntity extends BaseContainerBlockEntity {
                 soc.serializeNBTFile(serverLevel);
                 return null;
             });
-
-            detachBusDevices();
         }
     }
 
@@ -665,8 +671,6 @@ public class RackBlockEntity extends BaseContainerBlockEntity {
                 terminal.setCursor(term.getInt("cursor_row"), term.getInt("cursor_col"));
             }
         }
-
-        soc.addAdditionalRAM(countMemoryModules() * EXPANSION_MEMORY_SIZE);
     }
 
     @Override

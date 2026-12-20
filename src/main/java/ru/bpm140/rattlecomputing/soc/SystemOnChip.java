@@ -7,6 +7,7 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.common.util.INBTSerializable;
+import ru.bpm140.rattlecomputing.Rattlecomputing;
 import ru.bpm140.rottenmangal.*;
 import ru.bpm140.rottenmangal.lsbus.devices.UartDevice;
 import ru.bpm140.rottenmangal.memory.CPURAMRegion;
@@ -41,9 +42,15 @@ public class SystemOnChip implements INBTSerializable<CompoundTag> {
         cpu.lsbus.attach(0, uartDevice);
     }
 
-    public void addAdditionalRAM(int newSize) {
-        cpu.memory.removeIf(region -> region instanceof CPURAMRegion);
-        cpu.memory.add(new CPURAMRegion(BASE_MEMORY_SIZE + newSize));
+    public void addAdditionalRAM(int additional) {
+        int targetSize = BASE_MEMORY_SIZE + additional;
+
+        for (Object obj : cpu.memory) {
+            if (obj instanceof CPURAMRegion cpuramRegion) {
+                cpuramRegion.resize(targetSize);
+                return;
+            }
+        }
     }
 
     public void markCpuStateChanged() {
@@ -157,10 +164,7 @@ public class SystemOnChip implements INBTSerializable<CompoundTag> {
                 byte[] data = tag.getByteArray("mem_data" + i);
                 for (MemoryRegion region : cpu.memory) {
                     if (region.getBase() == base) {
-                        int copyLength = Math.min(data.length, region.getSize());
-                        if (copyLength > 0) {
-                            region.loadData(Arrays.copyOf(data, copyLength));
-                        }
+                        region.loadData(data);
                         break;
                     }
                 }
