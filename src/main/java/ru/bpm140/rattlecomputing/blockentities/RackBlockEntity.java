@@ -85,14 +85,6 @@ public class RackBlockEntity extends BaseContainerBlockEntity {
     public RackBlockEntity(BlockPos pos, BlockState blockState) {
         super(Rattlecomputing.RACK_BLOCK_ENTITY.get(), pos, blockState);
         soc.uartDevice.addListener(this::handleUartChar);
-
-        Rattlecomputing.LOGGER.info(
-                "CTOR hash={} pos={} level={} stack:",
-                System.identityHashCode(this),
-                pos,
-                level,
-                new Throwable("BlockEntity creation")
-        );
     }
 
     public enum InsertResult {

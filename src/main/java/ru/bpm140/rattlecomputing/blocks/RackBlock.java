@@ -57,6 +57,10 @@ public class RackBlock extends HorizontalDirectionalBlock implements EntityBlock
         return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
 
+    public static boolean canConnectCableOnSide(BlockState rackState, Direction side) {
+        return rackState.getValue(FACING) != side;
+    }
+
     @Override
     public ItemInteractionResult useItemOn(
             ItemStack stack,

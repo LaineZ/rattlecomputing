@@ -71,7 +71,7 @@ public abstract class LSBusBlockEntity extends BlockEntity {
             requestBusRescan();
         }
     }
-    
+
     public final void assignFreeAddress(RackBlockEntity controller) {
         if (level instanceof ServerLevel sl && controller != null) {
             var devices = LSBusNetwork.collectDevices(sl, controller.getBlockPos());

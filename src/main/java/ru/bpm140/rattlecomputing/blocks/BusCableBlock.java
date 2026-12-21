@@ -47,9 +47,12 @@ public class BusCableBlock extends Block {
         builder.add(NORTH, EAST, SOUTH, WEST, UP, DOWN);
     }
 
-    private static boolean canConnect(BlockState state) {
+    private static boolean canConnect(BlockState state, Direction direction) {
+        if (state.getBlock() instanceof RackBlock) {
+            return RackBlock.canConnectCableOnSide(state, direction.getOpposite());
+        }
+
         return state.getBlock() instanceof BusCableBlock
-                || state.getBlock() instanceof RackBlock
                 || state.getBlock() instanceof ILSBusBlock;
     }
 
@@ -60,7 +63,7 @@ public class BusCableBlock extends Block {
 
         for (Direction direction : Direction.values()) {
             state = state.setValue(PROPERTY_BY_DIRECTION.get(direction),
-                    canConnect(context.getLevel().getBlockState(pos.relative(direction))));
+                    canConnect(context.getLevel().getBlockState(pos.relative(direction)), direction));
         }
 
         return state;
@@ -69,7 +72,8 @@ public class BusCableBlock extends Block {
     @Override
     protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState,
                                      LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-        return state.setValue(PROPERTY_BY_DIRECTION.get(direction), canConnect(neighborState));
+        return state.setValue(PROPERTY_BY_DIRECTION.get(direction),
+                canConnect(neighborState, direction));
     }
 
     @Override
