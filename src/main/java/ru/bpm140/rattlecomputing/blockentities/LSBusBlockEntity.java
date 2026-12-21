@@ -14,12 +14,14 @@ import org.jetbrains.annotations.Nullable;
 import ru.bpm140.rattlecomputing.soc.LSBusNetwork;
 import ru.bpm140.rottenmangal.lsbus.LSDevice;
 
+import java.util.HashSet;
+
 public abstract class LSBusBlockEntity extends BlockEntity {
 
     public static final int MIN_ADDRESS = 1;
     public static final int MAX_ADDRESS = 255;
-
-    private int busAddress = MIN_ADDRESS;
+    private int busAddress = 1;
+    private boolean addressSet = false;
 
     @Nullable
     private RackBlockEntity controller;
@@ -39,15 +41,21 @@ public abstract class LSBusBlockEntity extends BlockEntity {
         return busAddress;
     }
 
+    public final boolean isAddressSet() {
+        return addressSet;
+    }
+
     public final void setBusAddress(int address) {
         int clamped = Math.clamp(address,
                 MIN_ADDRESS, MAX_ADDRESS);
 
-        if (clamped == busAddress) {
+        if (clamped == busAddress && addressSet) {
             return;
         }
 
+        boolean changed = clamped != busAddress;
         busAddress = clamped;
+        addressSet = true;
         setChanged();
 
         if (level != null && !level.isClientSide) {
@@ -59,7 +67,32 @@ public abstract class LSBusBlockEntity extends BlockEntity {
             );
         }
 
-        requestBusRescan();
+        if (changed) {
+            requestBusRescan();
+        }
+    }
+    
+    public final void assignFreeAddress(RackBlockEntity controller) {
+        if (level instanceof ServerLevel sl && controller != null) {
+            var devices = LSBusNetwork.collectDevices(sl, controller.getBlockPos());
+            var addresses = new HashSet<Integer>();
+
+            for (LSBusBlockEntity device : devices.values()) {
+                if (device != this && device.addressSet) {
+                    addresses.add(device.busAddress);
+                }
+            }
+
+            int address = MIN_ADDRESS;
+
+            while (addresses.contains(address)) {
+                address++;
+            }
+
+            if (address <= MAX_ADDRESS) {
+                this.setBusAddress(address);
+            }
+        }
     }
 
     public final void setController(RackBlockEntity controller) {
@@ -113,6 +146,12 @@ public abstract class LSBusBlockEntity extends BlockEntity {
             busAddress = Math.clamp(tag.getInt("bus_address"),
                     MIN_ADDRESS, MAX_ADDRESS);
         }
+
+        if (tag.contains("address_set")) {
+            addressSet = tag.getBoolean("address_set");
+        } else if (tag.contains("bus_address")) {
+            addressSet = true;
+        }
     }
 
     @Override
@@ -122,6 +161,7 @@ public abstract class LSBusBlockEntity extends BlockEntity {
     ) {
         super.saveAdditional(tag, provider);
         tag.putInt("bus_address", busAddress);
+        tag.putBoolean("address_set", addressSet);
     }
 
     @Override

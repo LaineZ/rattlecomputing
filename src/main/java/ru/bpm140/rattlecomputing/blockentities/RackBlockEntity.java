@@ -566,6 +566,11 @@ public class RackBlockEntity extends BaseContainerBlockEntity {
             }
 
             LSBusBlockEntity module = entry.getValue();
+
+            if (!module.isAddressSet()) {
+                module.assignFreeAddress(this);
+            }
+
             int address = module.getBusAddress();
 
             if (soc.cpu.lsbus.attach(address, module.getDevice())) {
