@@ -1,11 +1,11 @@
 package ru.bpm140.rattlecomputing.blocks;
 
-public final class RackLayout {
+public final class MCURackLayout {
     public static final int SLOT_COUNT = 5;
     private static final float FIRST_SLOT_CENTER_Y = 2.5F;
     private static final float SLOT_SPACING = 2F;
 
-    private RackLayout() {}
+    private MCURackLayout() {}
 
     public static float slotCenterY(int slot) {
         return FIRST_SLOT_CENTER_Y + slot * SLOT_SPACING;

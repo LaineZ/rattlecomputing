@@ -38,13 +38,13 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.slf4j.Logger;
 import ru.bpm140.rattlecomputing.blockentities.ColorLampBlockEntity;
-import ru.bpm140.rattlecomputing.blockentities.RackBlockEntity;
+import ru.bpm140.rattlecomputing.blockentities.MCURackBlockEntity;
 import ru.bpm140.rattlecomputing.blockentities.RedstoneModuleBlockEntity;
 import ru.bpm140.rattlecomputing.blocks.BusCableBlock;
 import ru.bpm140.rattlecomputing.blocks.ColorLampBlock;
-import ru.bpm140.rattlecomputing.blocks.RackBlock;
+import ru.bpm140.rattlecomputing.blocks.MCURackBlock;
 import ru.bpm140.rattlecomputing.blocks.RedstoneModuleBlock;
-import ru.bpm140.rattlecomputing.client.RackRenderer;
+import ru.bpm140.rattlecomputing.client.MCURackRenderer;
 import ru.bpm140.rattlecomputing.items.*;
 import ru.bpm140.rattlecomputing.menus.McuBlockMenu;
 import ru.bpm140.rattlecomputing.network.Networking;
@@ -88,18 +88,17 @@ public class Rattlecomputing {
                         BlockPos pos = buf.readBlockPos();
                         BlockEntity be = inv.player.level().getBlockEntity(pos);
 
-                        if (be instanceof RackBlockEntity rack) {
+                        if (be instanceof MCURackBlockEntity rack) {
                             return new McuBlockMenu(id, inv, rack);
                         }
 
-                        throw new IllegalStateException("No active MCU in rack at " + pos);
+                        throw new IllegalStateException("Invalid MCU rack at " + pos);
                     })
             );
 
     public static final DeferredItem<Item> DEBUGGER_ITEM = ITEMS.register("debugger", () -> new DebuggerItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<Item> SCREWDRIVER_ITEM = ITEMS.register("screwdriver", () -> new ScrewdriverItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<Item> CARTRIDGE_ITEM = ITEMS.register("cartridge", () -> new CartridgeItem(new Item.Properties().stacksTo(1)));
-    public static final DeferredItem<Item> MCU_BOARD_ITEM = ITEMS.register("mcu_board", () -> new McuModuleItem(new Item.Properties()));
     public static final DeferredItem<Item> MEMORY_BOARD_ITEM = ITEMS.register("memory_board", () -> new MemoryModuleItem(new Item.Properties()));
     public static final DeferredBlock<Block> BUS_CABLE =
             BLOCKS.register("bus_cable",
@@ -124,9 +123,9 @@ public class Rattlecomputing {
                             .sound(SoundType.GLASS)
                     )
             );
-    public static final DeferredBlock<Block> RACK =
-            BLOCKS.register("rack",
-                    () -> new RackBlock(BlockBehaviour.Properties.of()
+    public static final DeferredBlock<Block> MCU_RACK =
+            BLOCKS.register("mcu_rack",
+                    () -> new MCURackBlock(BlockBehaviour.Properties.of()
                             .strength(2.0f)
                             .sound(SoundType.METAL)
                             .noOcclusion()
@@ -147,11 +146,11 @@ public class Rattlecomputing {
                             ColorLampBlockEntity::new,
                             COLOR_LAMP.get()
                     ).build(null));
-    public static final Supplier<BlockEntityType<RackBlockEntity>> RACK_BLOCK_ENTITY =
-            BLOCK_ENTITIES.register("rack",
+    public static final Supplier<BlockEntityType<MCURackBlockEntity>> MCU_RACK_BLOCK_ENTITY =
+            BLOCK_ENTITIES.register("mcu_rack",
                     () -> BlockEntityType.Builder.of(
-                            RackBlockEntity::new,
-                            RACK.get()
+                            MCURackBlockEntity::new,
+                            MCU_RACK.get()
                     ).build(null));
     public static final DeferredItem<Item> BUS_CABLE_ITEM =
             ITEMS.register("bus_cable",
@@ -171,9 +170,9 @@ public class Rattlecomputing {
                             new Item.Properties()
                     )
             );
-    public static final DeferredItem<Item> RACK_ITEM =
-            ITEMS.register("rack",
-                    () -> new BlockItem(RACK.get(),
+    public static final DeferredItem<Item> MCU_RACK_ITEM =
+            ITEMS.register("mcu_rack",
+                    () -> new BlockItem(MCU_RACK.get(),
                             new Item.Properties()
                     )
             );
@@ -184,8 +183,7 @@ public class Rattlecomputing {
         output.accept(BUS_CABLE_ITEM.get().getDefaultInstance());
         output.accept(REDSTONE_MODULE_ITEM.get().getDefaultInstance());
         output.accept(COLOR_LAMP_ITEM.get().getDefaultInstance());
-        output.accept(RACK_ITEM.get().getDefaultInstance());
-        output.accept(MCU_BOARD_ITEM.get().getDefaultInstance());
+        output.accept(MCU_RACK_ITEM.get().getDefaultInstance());
         output.accept(MEMORY_BOARD_ITEM.get().getDefaultInstance());
         output.accept(SCREWDRIVER_ITEM.get().getDefaultInstance());
     }).build());
@@ -263,8 +261,8 @@ public class Rattlecomputing {
         @SubscribeEvent
         public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
             event.registerBlockEntityRenderer(
-                    Rattlecomputing.RACK_BLOCK_ENTITY.get(),
-                    RackRenderer::new
+                    Rattlecomputing.MCU_RACK_BLOCK_ENTITY.get(),
+                    MCURackRenderer::new
             );
         }
     }

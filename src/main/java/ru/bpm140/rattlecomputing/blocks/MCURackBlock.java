@@ -28,16 +28,15 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 import ru.bpm140.rattlecomputing.Rattlecomputing;
-import ru.bpm140.rattlecomputing.blockentities.RackBlockEntity;
-import ru.bpm140.rattlecomputing.items.McuModuleItem;
+import ru.bpm140.rattlecomputing.blockentities.MCURackBlockEntity;
 import ru.bpm140.rattlecomputing.items.RackModuleItem;
 import ru.bpm140.rattlecomputing.items.ScrewdriverItem;
 import ru.bpm140.rattlecomputing.menus.McuBlockMenu;
 
-public class RackBlock extends HorizontalDirectionalBlock implements EntityBlock {
-    public static final MapCodec<RackBlock> CODEC = simpleCodec(RackBlock::new);
+public class MCURackBlock extends HorizontalDirectionalBlock implements EntityBlock {
+    public static final MapCodec<MCURackBlock> CODEC = simpleCodec(MCURackBlock::new);
 
-    public RackBlock(Properties properties) {
+    public MCURackBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
@@ -73,7 +72,7 @@ public class RackBlock extends HorizontalDirectionalBlock implements EntityBlock
     ) {
         if (stack.getItem() instanceof ScrewdriverItem
                 || (stack.isEmpty() && player.getOffhandItem().getItem() instanceof ScrewdriverItem)) {
-            if (!(level.getBlockEntity(pos) instanceof RackBlockEntity rack)) {
+            if (!(level.getBlockEntity(pos) instanceof MCURackBlockEntity rack)) {
                 return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
             }
 
@@ -90,7 +89,7 @@ public class RackBlock extends HorizontalDirectionalBlock implements EntityBlock
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
 
-        if (!(level.getBlockEntity(pos) instanceof RackBlockEntity rack)) {
+        if (!(level.getBlockEntity(pos) instanceof MCURackBlockEntity rack)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
 
@@ -98,7 +97,7 @@ public class RackBlock extends HorizontalDirectionalBlock implements EntityBlock
             return ItemInteractionResult.SUCCESS;
         }
 
-        RackBlockEntity.InsertResult result = rack.insertModule(stack);
+        MCURackBlockEntity.InsertResult result = rack.insertModule(stack);
 
         switch (result) {
             case INSERTED -> {
@@ -144,7 +143,7 @@ public class RackBlock extends HorizontalDirectionalBlock implements EntityBlock
             Player player,
             BlockHitResult hitResult
     ) {
-        if (!(level.getBlockEntity(pos) instanceof RackBlockEntity rack)) {
+        if (!(level.getBlockEntity(pos) instanceof MCURackBlockEntity rack)) {
             return InteractionResult.PASS;
         }
 
@@ -158,12 +157,6 @@ public class RackBlock extends HorizontalDirectionalBlock implements EntityBlock
                     : InteractionResult.FAIL;
         }
 
-        int slot = RackLayout.nearestSlot(hitResult.getLocation().y - pos.getY());
-
-        if (!rack.hasMcuModule() || !(rack.getModule(slot).getItem() instanceof McuModuleItem)) {
-            return InteractionResult.PASS;
-        }
-
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
             serverPlayer.openMenu(new McuMenuProvider(pos), buf -> buf.writeBlockPos(pos));
         }
@@ -175,7 +168,7 @@ public class RackBlock extends HorizontalDirectionalBlock implements EntityBlock
             Level level,
             BlockPos pos,
             Player player,
-            RackBlockEntity rack,
+            MCURackBlockEntity rack,
             BlockHitResult hitResult
     ) {
         int slot = rack.findRemovalSlot(hitResult.getLocation().y - pos.getY());
@@ -210,7 +203,7 @@ public class RackBlock extends HorizontalDirectionalBlock implements EntityBlock
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (state.getBlock() != newState.getBlock()
                 && !level.isClientSide
-                && level.getBlockEntity(pos) instanceof RackBlockEntity rack) {
+                && level.getBlockEntity(pos) instanceof MCURackBlockEntity rack) {
 
             if (level instanceof ServerLevel serverLevel) {
                 rack.cleanupMcuOnBlockRemoval(serverLevel);
@@ -226,7 +219,7 @@ public class RackBlock extends HorizontalDirectionalBlock implements EntityBlock
 
     @Override
     public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new RackBlockEntity(pos, state);
+        return new MCURackBlockEntity(pos, state);
     }
 
     @Override
@@ -236,7 +229,7 @@ public class RackBlock extends HorizontalDirectionalBlock implements EntityBlock
             BlockEntityType<T> blockEntityType
     ) {
         return level.isClientSide ? null : (lvl, pos, st, be) -> {
-            if (be instanceof RackBlockEntity rack) {
+            if (be instanceof MCURackBlockEntity rack) {
                 rack.tick();
             }
         };
@@ -258,11 +251,11 @@ public class RackBlock extends HorizontalDirectionalBlock implements EntityBlock
         public AbstractContainerMenu createMenu(int id, Inventory inv, Player player) {
             BlockEntity be = player.level().getBlockEntity(pos);
 
-            if (be instanceof RackBlockEntity rack && rack.hasMcuModule()) {
+            if (be instanceof MCURackBlockEntity rack) {
                 return new McuBlockMenu(id, inv, rack);
             }
 
-            throw new IllegalStateException("No active MCU in rack at " + pos);
+            throw new IllegalStateException("No active MCU rack at " + pos);
         }
     }
 }

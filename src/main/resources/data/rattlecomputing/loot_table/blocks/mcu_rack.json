@@ -11,11 +11,11 @@
               "condition": "minecraft:survives_explosion"
             }
           ],
-          "name": "rattlecomputing:rack"
+          "name": "rattlecomputing:mcu_rack"
         }
       ],
       "rolls": 1.0
     }
   ],
-  "random_sequence": "rattlecomputing:blocks/rack"
+  "random_sequence": "rattlecomputing:blocks/mcu_rack"
 }

@@ -22,9 +22,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
 import ru.bpm140.rattlecomputing.Rattlecomputing;
-import ru.bpm140.rattlecomputing.blocks.RackLayout;
+import ru.bpm140.rattlecomputing.blocks.MCURackLayout;
 import ru.bpm140.rattlecomputing.items.CartridgeItem;
-import ru.bpm140.rattlecomputing.items.McuModuleItem;
 import ru.bpm140.rattlecomputing.items.MemoryModuleItem;
 import ru.bpm140.rattlecomputing.items.RackModuleItem;
 import ru.bpm140.rattlecomputing.menus.McuBlockMenu;
@@ -48,7 +47,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.Supplier;
 
-public class RackBlockEntity extends BaseContainerBlockEntity {
+public class MCURackBlockEntity extends BaseContainerBlockEntity {
     public static final int INVENTORY_SIZE = 1;
     public static final int EXPANSION_MEMORY_SIZE = 128 * 1024;
 
@@ -62,7 +61,7 @@ public class RackBlockEntity extends BaseContainerBlockEntity {
     private boolean busDirty = true;
     private int busScanTicker = 0;
     private final NonNullList<ItemStack> modules =
-            NonNullList.withSize(RackLayout.SLOT_COUNT, ItemStack.EMPTY);
+            NonNullList.withSize(MCURackLayout.SLOT_COUNT, ItemStack.EMPTY);
 
     public final McuInventory inventory = new McuInventory(INVENTORY_SIZE) {
         @Override
@@ -82,8 +81,8 @@ public class RackBlockEntity extends BaseContainerBlockEntity {
         }
     };
 
-    public RackBlockEntity(BlockPos pos, BlockState blockState) {
-        super(Rattlecomputing.RACK_BLOCK_ENTITY.get(), pos, blockState);
+    public MCURackBlockEntity(BlockPos pos, BlockState blockState) {
+        super(Rattlecomputing.MCU_RACK_BLOCK_ENTITY.get(), pos, blockState);
         soc.uartDevice.addListener(this::handleUartChar);
     }
 
@@ -105,17 +104,8 @@ public class RackBlockEntity extends BaseContainerBlockEntity {
         }
     }
 
-    public boolean hasMcuModule() {
-        for (ItemStack stack : modules) {
-            if (stack.getItem() instanceof McuModuleItem) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     public boolean isMcuRunning() {
-        return hasMcuModule() && soc.cpu.getState() == CPUStatus.CPUState.RUNNING;
+        return soc.cpu.getState() == CPUStatus.CPUState.RUNNING;
     }
 
     public boolean isModuleLockedByCpu(int slot) {
@@ -155,11 +145,10 @@ public class RackBlockEntity extends BaseContainerBlockEntity {
             return check;
         }
 
-        boolean hadMcu = hasMcuModule();
         int oldRamCount = countMemoryModules();
         int slot = findFreeSlot();
         modules.set(slot, stack.copyWithCount(1));
-        handleModulesChanged(hadMcu, oldRamCount);
+        handleModulesChanged(oldRamCount);
         contentsChanged();
         return InsertResult.INSERTED;
     }
@@ -175,16 +164,15 @@ public class RackBlockEntity extends BaseContainerBlockEntity {
             return ItemStack.EMPTY;
         }
 
-        boolean hadMcu = hasMcuModule();
         int oldRamCount = countMemoryModules();
         modules.set(slot, ItemStack.EMPTY);
-        handleModulesChanged(hadMcu, oldRamCount);
+        handleModulesChanged(oldRamCount);
         contentsChanged();
         return removed;
     }
 
     public int findRemovalSlot(double localY) {
-        int nearest = RackLayout.nearestSlot(localY);
+        int nearest = MCURackLayout.nearestSlot(localY);
 
         if (!modules.get(nearest).isEmpty()) {
             return nearest;
@@ -199,7 +187,7 @@ public class RackBlockEntity extends BaseContainerBlockEntity {
                 continue;
             }
 
-            float distance = Math.abs(pixelY - RackLayout.slotCenterY(slot));
+            float distance = Math.abs(pixelY - MCURackLayout.slotCenterY(slot));
 
             if (distance < bestDistance) {
                 bestDistance = distance;
@@ -276,41 +264,11 @@ public class RackBlockEntity extends BaseContainerBlockEntity {
         return -1;
     }
 
-    private void handleModulesChanged(boolean hadMcu, int oldRamCount) {
-        boolean hasMcu = hasMcuModule();
+    private void handleModulesChanged(int oldRamCount) {
         int ramCount = countMemoryModules();
 
-        if (hadMcu && !hasMcu) {
-            onMcuRemoved();
-        } else if (!hadMcu && hasMcu) {
-            onMcuInserted();
-        } else if (oldRamCount != ramCount) {
-            soc.addAdditionalRAM(countMemoryModules() * EXPANSION_MEMORY_SIZE);
-        }
-    }
-
-    private void onMcuInserted() {
-        soc.addAdditionalRAM(countMemoryModules() * EXPANSION_MEMORY_SIZE);
-        busDirty = true;
-
-        if (level instanceof ServerLevel serverLevel) {
-            ensureRegistered();
-            LSBusNetwork.requestRescanFrom(serverLevel, worldPosition);
-        }
-    }
-
-    private void onMcuRemoved() {
-        unregister();
-
-        if (level instanceof ServerLevel serverLevel) {
-            withPausedCpu(() -> {
-                soc.cpu.reset(true);
-                soc.serializeNBTFile(serverLevel);
-                return null;
-            });
-            detachBusDevices();
-            dropCartridge(serverLevel);
-            LSBusNetwork.requestRescanFrom(serverLevel, worldPosition);
+        if (oldRamCount != ramCount) {
+            soc.addAdditionalRAM(ramCount * EXPANSION_MEMORY_SIZE);
         }
     }
 
@@ -339,10 +297,6 @@ public class RackBlockEntity extends BaseContainerBlockEntity {
     }
 
     public void cleanupMcuOnBlockRemoval(ServerLevel serverLevel) {
-        if (!hasMcuModule()) {
-            return;
-        }
-
         unregister();
         withPausedCpu(() -> {
             soc.serializeNBTFile(serverLevel);
@@ -457,13 +411,6 @@ public class RackBlockEntity extends BaseContainerBlockEntity {
 
     public void tick() {
         if (level == null || level.isClientSide) {
-            return;
-        }
-
-        if (!hasMcuModule()) {
-            if (registered) {
-                unregister();
-            }
             return;
         }
 
@@ -616,11 +563,6 @@ public class RackBlockEntity extends BaseContainerBlockEntity {
         if (level instanceof ServerLevel serverLevel) {
             soc.addAdditionalRAM(countMemoryModules() * EXPANSION_MEMORY_SIZE);
             soc.deserializeNBTFile(serverLevel);
-
-            if (!hasMcuModule()) {
-                soc.cpu.reset(true);
-            }
-
             requestBusRescan();
         }
     }
@@ -631,7 +573,7 @@ public class RackBlockEntity extends BaseContainerBlockEntity {
 
         Level level = getLevel();
 
-        if (level instanceof ServerLevel serverLevel && hasMcuModule()) {
+        if (level instanceof ServerLevel serverLevel) {
             unregister();
 
             withPausedCpu(() -> {

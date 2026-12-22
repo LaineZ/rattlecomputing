@@ -48,8 +48,8 @@ public class BusCableBlock extends Block {
     }
 
     private static boolean canConnect(BlockState state, Direction direction) {
-        if (state.getBlock() instanceof RackBlock) {
-            return RackBlock.canConnectCableOnSide(state, direction.getOpposite());
+        if (state.getBlock() instanceof MCURackBlock) {
+            return MCURackBlock.canConnectCableOnSide(state, direction.getOpposite());
         }
 
         return state.getBlock() instanceof BusCableBlock

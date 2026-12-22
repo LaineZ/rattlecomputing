@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "rattlecomputing:block/mcu_rack"
+    },
+    "facing=east": {
+      "model": "rattlecomputing:block/mcu_rack",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "rattlecomputing:block/mcu_rack",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "rattlecomputing:block/mcu_rack",
+      "y": 270
+    }
+  }
+}
