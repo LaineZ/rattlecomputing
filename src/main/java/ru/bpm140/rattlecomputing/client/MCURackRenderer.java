@@ -10,20 +10,20 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-import ru.bpm140.rattlecomputing.blockentities.RackBlockEntity;
-import ru.bpm140.rattlecomputing.blocks.RackBlock;
-import ru.bpm140.rattlecomputing.blocks.RackLayout;
+import ru.bpm140.rattlecomputing.blockentities.MCURackBlockEntity;
+import ru.bpm140.rattlecomputing.blocks.MCURackBlock;
+import ru.bpm140.rattlecomputing.blocks.MCURackLayout;
 
-public class RackRenderer implements BlockEntityRenderer<RackBlockEntity> {
+public class MCURackRenderer implements BlockEntityRenderer<MCURackBlockEntity> {
     private final ItemRenderer itemRenderer;
 
-    public RackRenderer(BlockEntityRendererProvider.Context context) {
+    public MCURackRenderer(BlockEntityRendererProvider.Context context) {
         this.itemRenderer = context.getItemRenderer();
     }
 
     @Override
     public void render(
-            RackBlockEntity rack,
+            MCURackBlockEntity rack,
             float partialTick,
             PoseStack poseStack,
             MultiBufferSource bufferSource,
@@ -31,12 +31,12 @@ public class RackRenderer implements BlockEntityRenderer<RackBlockEntity> {
             int packedOverlay
     ) {
         BlockState state = rack.getBlockState();
-        Direction facing = state.hasProperty(RackBlock.FACING)
-                ? state.getValue(RackBlock.FACING)
+        Direction facing = state.hasProperty(MCURackBlock.FACING)
+                ? state.getValue(MCURackBlock.FACING)
                 : Direction.NORTH;
         float rotation = 180.0F - facing.toYRot();
 
-        for (int slot = 0; slot < RackLayout.SLOT_COUNT; slot++) {
+        for (int slot = 0; slot < MCURackLayout.SLOT_COUNT; slot++) {
             ItemStack stack = rack.getModule(slot);
 
             if (stack.isEmpty()) {
@@ -44,7 +44,7 @@ public class RackRenderer implements BlockEntityRenderer<RackBlockEntity> {
             }
 
             poseStack.pushPose();
-            poseStack.translate(0.5F, RackLayout.slotCenterY(slot) / 16.0F, 0.5F);
+            poseStack.translate(0.5F, MCURackLayout.slotCenterY(slot) / 16.0F, 0.5F);
             poseStack.mulPose(Axis.YP.rotationDegrees(rotation));
             itemRenderer.renderStatic(
                     stack,

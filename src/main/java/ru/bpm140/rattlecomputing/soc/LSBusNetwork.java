@@ -5,9 +5,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 import ru.bpm140.rattlecomputing.blockentities.LSBusBlockEntity;
-import ru.bpm140.rattlecomputing.blockentities.RackBlockEntity;
+import ru.bpm140.rattlecomputing.blockentities.MCURackBlockEntity;
 import ru.bpm140.rattlecomputing.blocks.BusCableBlock;
-import ru.bpm140.rattlecomputing.blocks.RackBlock;
+import ru.bpm140.rattlecomputing.blocks.MCURackBlock;
 
 import java.util.ArrayDeque;
 import java.util.HashSet;
@@ -36,8 +36,8 @@ public final class LSBusNetwork {
             }
 
             if (level.getBlockState(neighbor).getBlock() instanceof BusCableBlock) {
-                if (controllerState.getBlock() instanceof RackBlock
-                        && !RackBlock.canConnectCableOnSide(controllerState, direction)) {
+                if (controllerState.getBlock() instanceof MCURackBlock
+                        && !MCURackBlock.canConnectCableOnSide(controllerState, direction)) {
                     continue;
                 }
 
@@ -78,8 +78,7 @@ public final class LSBusNetwork {
         BlockState originState = level.getBlockState(origin);
         boolean originIsCable = originState.getBlock() instanceof BusCableBlock;
 
-        if (level.getBlockEntity(origin) instanceof RackBlockEntity controller
-                && controller.hasMcuModule()) {
+        if (level.getBlockEntity(origin) instanceof MCURackBlockEntity controller) {
             controller.requestBusRescan();
         }
 
@@ -87,16 +86,15 @@ public final class LSBusNetwork {
             BlockPos neighbor = origin.relative(direction);
 
             if (!level.isLoaded(neighbor)
-                    || !(level.getBlockEntity(neighbor) instanceof RackBlockEntity controller)
-                    || !controller.hasMcuModule()) {
+                    || !(level.getBlockEntity(neighbor) instanceof MCURackBlockEntity controller)) {
                 continue;
             }
 
             if (originIsCable) {
                 BlockState rackState = level.getBlockState(neighbor);
 
-                if (rackState.getBlock() instanceof RackBlock
-                        && !RackBlock.canConnectCableOnSide(rackState, direction.getOpposite())) {
+                if (rackState.getBlock() instanceof MCURackBlock
+                        && !MCURackBlock.canConnectCableOnSide(rackState, direction.getOpposite())) {
                     continue;
                 }
             }
@@ -119,8 +117,8 @@ public final class LSBusNetwork {
                 continue;
             }
 
-            if (originState.getBlock() instanceof RackBlock
-                    && !RackBlock.canConnectCableOnSide(originState, direction)) {
+            if (originState.getBlock() instanceof MCURackBlock
+                    && !MCURackBlock.canConnectCableOnSide(originState, direction)) {
                 continue;
             }
 
@@ -143,12 +141,11 @@ public final class LSBusNetwork {
                     continue;
                 }
 
-                if (level.getBlockEntity(neighbor) instanceof RackBlockEntity controller
-                        && controller.hasMcuModule()) {
+                if (level.getBlockEntity(neighbor) instanceof MCURackBlockEntity controller) {
                     BlockState rackState = level.getBlockState(neighbor);
 
-                    if (rackState.getBlock() instanceof RackBlock
-                            && !RackBlock.canConnectCableOnSide(rackState, direction.getOpposite())) {
+                    if (rackState.getBlock() instanceof MCURackBlock
+                            && !MCURackBlock.canConnectCableOnSide(rackState, direction.getOpposite())) {
                         continue;
                     }
 

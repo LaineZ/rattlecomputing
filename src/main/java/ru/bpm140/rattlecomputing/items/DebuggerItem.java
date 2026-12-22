@@ -6,7 +6,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import ru.bpm140.rattlecomputing.blockentities.RackBlockEntity;
+import ru.bpm140.rattlecomputing.blockentities.MCURackBlockEntity;
 
 public class DebuggerItem extends Item {
     private static final int MCAUSE_CSR = 0x342;
@@ -32,7 +32,7 @@ public class DebuggerItem extends Item {
             if (player == null) {
                 return InteractionResult.FAIL;
             }
-            if (be instanceof RackBlockEntity rack && rack.hasMcuModule()) {
+            if (be instanceof MCURackBlockEntity rack) {
                 var snapshot = rack.soc.cpu.takeSnapshot();
                 player.sendSystemMessage(Component.literal(String.format("UUID: %s", rack.soc.uuid())));
                 player.sendSystemMessage(Component.literal(String.format("MCAUSE=0x%08X MTVAL=0x%08X MSTATUS=0x%06X",

@@ -24,7 +24,7 @@ public abstract class LSBusBlockEntity extends BlockEntity {
     private boolean addressSet = false;
 
     @Nullable
-    private RackBlockEntity controller;
+    private MCURackBlockEntity controller;
 
     protected LSBusBlockEntity(
             BlockEntityType<?> type,
@@ -72,7 +72,7 @@ public abstract class LSBusBlockEntity extends BlockEntity {
         }
     }
 
-    public final void assignFreeAddress(RackBlockEntity controller) {
+    public final void assignFreeAddress(MCURackBlockEntity controller) {
         if (level instanceof ServerLevel sl && controller != null) {
             var devices = LSBusNetwork.collectDevices(sl, controller.getBlockPos());
             var addresses = new HashSet<Integer>();
@@ -95,11 +95,11 @@ public abstract class LSBusBlockEntity extends BlockEntity {
         }
     }
 
-    public final void setController(RackBlockEntity controller) {
+    public final void setController(MCURackBlockEntity controller) {
         this.controller = controller;
     }
 
-    public final void clearController(RackBlockEntity controller) {
+    public final void clearController(MCURackBlockEntity controller) {
         if (this.controller == controller) {
             this.controller = null;
         }
