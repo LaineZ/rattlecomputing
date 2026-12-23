@@ -59,19 +59,12 @@ public class McuBlockScreen extends AbstractContainerScreen<McuBlockMenu> implem
         var stored = CPUClientStore.get(menu.rackBlockEntity.getBlockPos());
         snapshot.state = stored.state();
         applyTerminal(stored.terminal());
-        applyFramebuffer(stored.framebuffer());
     }
 
     private void applyTerminal(List<String> lines) {
         if (terminal == null) return;
         for (int i = 0; i < 6; i++) {
             terminal.setLine(i, i < lines.size() ? lines.get(i) : "");
-        }
-    }
-
-    private void applyFramebuffer(byte[] fb) {
-        if (fb != null && fb.length > 0) {
-            displayTexture.update(fb);
         }
     }
 
@@ -120,7 +113,6 @@ public class McuBlockScreen extends AbstractContainerScreen<McuBlockMenu> implem
         if (pos.equals(pizda)) {
             this.snapshot.state = update.state();
             applyTerminal(update.terminal());
-            applyFramebuffer(update.framebuffer());
         }
     }
 }

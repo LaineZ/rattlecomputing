@@ -23,6 +23,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
 import ru.bpm140.rattlecomputing.Rattlecomputing;
 import ru.bpm140.rattlecomputing.blocks.MCURackLayout;
+import ru.bpm140.rattlecomputing.client.ClientPacketHandler;
 import ru.bpm140.rattlecomputing.items.CartridgeItem;
 import ru.bpm140.rattlecomputing.items.MemoryModuleItem;
 import ru.bpm140.rattlecomputing.items.RackModuleItem;
@@ -303,6 +304,7 @@ public class MCURackBlockEntity extends BaseContainerBlockEntity {
             return null;
         });
         detachBusDevices();
+        CPUClientStore.removeState(getBlockPos());
         LSBusNetwork.requestRescanFrom(serverLevel, worldPosition);
     }
 
@@ -682,8 +684,11 @@ public class MCURackBlockEntity extends BaseContainerBlockEntity {
                         terminal.add(term.getString("l" + i));
                     }
                 }
-                byte[] fb = cpuTag.getByteArray("framebuffer");
-                CPUClientStore.applyFull(getBlockPos(), new CPUClientStore.CpuSnapshot(state, terminal, fb));
+                CPUClientStore.applyFull(getBlockPos(), new CPUClientStore.CpuSnapshot(state, terminal));
+            }
+
+            if (level != null && level.isClientSide) {
+                ClientPacketHandler.refreshBlockRender(worldPosition);
             }
         }
     }
