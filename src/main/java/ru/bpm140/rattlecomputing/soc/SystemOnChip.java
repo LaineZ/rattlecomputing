@@ -7,39 +7,32 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.common.util.INBTSerializable;
-import ru.bpm140.rattlecomputing.Rattlecomputing;
 import ru.bpm140.rottenmangal.*;
-import ru.bpm140.rottenmangal.lsbus.devices.UartDevice;
 import ru.bpm140.rottenmangal.memory.CPURAMRegion;
 import ru.bpm140.rottenmangal.memory.MemoryRegion;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.UUID;
 
 public class SystemOnChip implements INBTSerializable<CompoundTag> {
     public static final int BASE_MEMORY_SIZE = 128 * 1024;
 
     public final CPU cpu = new CPU();
-    public final UartDevice uartDevice = new UartDevice();
     private boolean resetRequested = false;
     private UUID uuid = UUID.randomUUID();
 
     // Thread-safe mailbox: worker threads publish peripheral output here, the server main thread drains it once per game tick (the 20 TPS boundary).
     private final Object peripheralLock = new Object();
-    private List<String> cachedTerminal = List.of();
     private CPUStatus.CPUState cachedState = CPUStatus.CPUState.HALTED;
     private boolean peripheralsDirty = true;
     private volatile boolean cpuStateChanged = false;
 
-    public record PeripheralSnapshot(List<String> terminal, CPUStatus.CPUState state) {}
+    public record PeripheralSnapshot(CPUStatus.CPUState state) {}
 
     public SystemOnChip() {
         cpu.memory.add(new CPURAMRegion(BASE_MEMORY_SIZE));
-        cpu.lsbus.attach(0, uartDevice);
     }
 
     public void addAdditionalRAM(int additional) {
@@ -65,9 +58,8 @@ public class SystemOnChip implements INBTSerializable<CompoundTag> {
         return false;
     }
 
-    public void publishPeripherals(List<String> terminal, CPUStatus.CPUState state) {
+    public void publishPeripherals(CPUStatus.CPUState state) {
         synchronized (peripheralLock) {
-            cachedTerminal = terminal;
             cachedState = state;
             peripheralsDirty = true;
         }
@@ -79,7 +71,7 @@ public class SystemOnChip implements INBTSerializable<CompoundTag> {
                 return null;
             }
             peripheralsDirty = false;
-            return new PeripheralSnapshot(cachedTerminal, cachedState);
+            return new PeripheralSnapshot(cachedState);
         }
     }
 

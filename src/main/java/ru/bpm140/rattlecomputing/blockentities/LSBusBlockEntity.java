@@ -18,7 +18,7 @@ import java.util.HashSet;
 
 public abstract class LSBusBlockEntity extends BlockEntity {
 
-    public static final int MIN_ADDRESS = 1;
+    public static final int MIN_ADDRESS = 0;
     public static final int MAX_ADDRESS = 255;
     private int busAddress = 1;
     private boolean addressSet = false;

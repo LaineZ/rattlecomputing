@@ -40,10 +40,12 @@ import org.slf4j.Logger;
 import ru.bpm140.rattlecomputing.blockentities.ColorLampBlockEntity;
 import ru.bpm140.rattlecomputing.blockentities.MCURackBlockEntity;
 import ru.bpm140.rattlecomputing.blockentities.RedstoneModuleBlockEntity;
+import ru.bpm140.rattlecomputing.blockentities.TerminalBlockEntity;
 import ru.bpm140.rattlecomputing.blocks.BusCableBlock;
 import ru.bpm140.rattlecomputing.blocks.ColorLampBlock;
 import ru.bpm140.rattlecomputing.blocks.MCURackBlock;
 import ru.bpm140.rattlecomputing.blocks.RedstoneModuleBlock;
+import ru.bpm140.rattlecomputing.blocks.TerminalBlock;
 import ru.bpm140.rattlecomputing.client.MCURackRenderer;
 import ru.bpm140.rattlecomputing.items.*;
 import ru.bpm140.rattlecomputing.menus.McuBlockMenu;
@@ -104,7 +106,7 @@ public class Rattlecomputing {
             BLOCKS.register("bus_cable",
                     () -> new BusCableBlock(BlockBehaviour.Properties.of()
                             .strength(1.5f)
-                            .sound(SoundType.METAL)
+                            .sound(SoundType.COPPER)
                             .noOcclusion()
                             .dynamicShape()
                     )
@@ -131,6 +133,14 @@ public class Rattlecomputing {
                             .noOcclusion()
                     )
             );
+    public static final DeferredBlock<Block> TERMINAL =
+            BLOCKS.register("terminal",
+                    () -> new TerminalBlock(BlockBehaviour.Properties.of()
+                            .strength(2.0f)
+                            .sound(SoundType.COPPER_BULB)
+                            .noOcclusion()
+                    )
+            );
 
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
@@ -151,6 +161,12 @@ public class Rattlecomputing {
                     () -> BlockEntityType.Builder.of(
                             MCURackBlockEntity::new,
                             MCU_RACK.get()
+                    ).build(null));
+    public static final Supplier<BlockEntityType<TerminalBlockEntity>> TERMINAL_BLOCK_ENTITY =
+            BLOCK_ENTITIES.register("terminal",
+                    () -> BlockEntityType.Builder.of(
+                            TerminalBlockEntity::new,
+                            TERMINAL.get()
                     ).build(null));
     public static final DeferredItem<Item> BUS_CABLE_ITEM =
             ITEMS.register("bus_cable",
@@ -176,6 +192,12 @@ public class Rattlecomputing {
                             new Item.Properties()
                     )
             );
+    public static final DeferredItem<Item> TERMINAL_ITEM =
+            ITEMS.register("terminal",
+                    () -> new BlockItem(TERMINAL.get(),
+                            new Item.Properties()
+                    )
+            );
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> RATTLE_COMPUTING_TAB = CREATIVE_MODE_TABS.register("rattle_computing_tab", () ->
             CreativeModeTab.builder().title(Component.translatable("itemGroup.rattlecomputing")).icon(() -> CARTRIDGE_ITEM.get().getDefaultInstance()).displayItems((parameters, output) -> {
         output.accept(DEBUGGER_ITEM.get());
@@ -184,6 +206,7 @@ public class Rattlecomputing {
         output.accept(REDSTONE_MODULE_ITEM.get().getDefaultInstance());
         output.accept(COLOR_LAMP_ITEM.get().getDefaultInstance());
         output.accept(MCU_RACK_ITEM.get().getDefaultInstance());
+        output.accept(TERMINAL_ITEM.get().getDefaultInstance());
         output.accept(MEMORY_BOARD_ITEM.get().getDefaultInstance());
         output.accept(SCREWDRIVER_ITEM.get().getDefaultInstance());
     }).build());

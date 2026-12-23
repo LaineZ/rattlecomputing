@@ -5,8 +5,8 @@ import java.util.Arrays;
 import java.util.List;
 
 public class AnsiTerminal {
-    public static final int ROWS = 6;
-    public static final int COLS = 11;
+    public static final int ROWS = 25;
+    public static final int COLS = 80;
 
     private enum State { NORMAL, ESC, CSI }
 

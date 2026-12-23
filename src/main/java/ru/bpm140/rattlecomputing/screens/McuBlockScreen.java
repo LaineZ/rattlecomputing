@@ -11,7 +11,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
 import ru.bpm140.rattlecomputing.DisplayTexture;
-import ru.bpm140.rattlecomputing.gui.components.TextScreen;
 import ru.bpm140.rattlecomputing.menus.McuBlockMenu;
 import ru.bpm140.rattlecomputing.network.store.CPUClientStore;
 import ru.bpm140.rattlecomputing.network.packets.SetCPUStatusPacket;
@@ -19,8 +18,6 @@ import ru.bpm140.rattlecomputing.gui.components.SMDButton;
 import ru.bpm140.rattlecomputing.gui.immediate.LEDGlow;
 import ru.bpm140.rottenmangal.CPUSnapshot;
 import ru.bpm140.rottenmangal.CPUStatus;
-
-import java.util.List;
 
 @OnlyIn(Dist.CLIENT)
 public class McuBlockScreen extends AbstractContainerScreen<McuBlockMenu> implements CPUClientStore.CpuListener {
@@ -34,7 +31,6 @@ public class McuBlockScreen extends AbstractContainerScreen<McuBlockMenu> implem
     private static final int LED_GLOW_HEIGHT = 7;
 
     private CPUSnapshot snapshot = new CPUSnapshot();
-    private TextScreen terminal;
 
     private final LEDGlow LED = LEDGlow.GREEN();
     private final LEDGlow failLED = LEDGlow.RED();
@@ -53,19 +49,8 @@ public class McuBlockScreen extends AbstractContainerScreen<McuBlockMenu> implem
                 PacketDistributor.sendToServer(new SetCPUStatusPacket(menu.rackBlockEntity.getBlockPos(), SetCPUStatusPacket.Action.RESET))));
         CPUClientStore.subscribe(this);
 
-        this.terminal = new TextScreen(leftPos + 108, topPos + 15, 11, 6);
-        this.addRenderableOnly(terminal);
-
         var stored = CPUClientStore.get(menu.rackBlockEntity.getBlockPos());
         snapshot.state = stored.state();
-        applyTerminal(stored.terminal());
-    }
-
-    private void applyTerminal(List<String> lines) {
-        if (terminal == null) return;
-        for (int i = 0; i < 6; i++) {
-            terminal.setLine(i, i < lines.size() ? lines.get(i) : "");
-        }
     }
 
     @Override
@@ -112,7 +97,6 @@ public class McuBlockScreen extends AbstractContainerScreen<McuBlockMenu> implem
         var pizda = menu.rackBlockEntity.getBlockPos();
         if (pos.equals(pizda)) {
             this.snapshot.state = update.state();
-            applyTerminal(update.terminal());
         }
     }
 }

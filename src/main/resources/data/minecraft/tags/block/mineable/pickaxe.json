@@ -1,5 +1,6 @@
 {
   "values": [
-    "rattlecomputing:mcu_rack"
+    "rattlecomputing:mcu_rack",
+    "rattlecomputing:terminal"
   ]
 }

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "rattlecomputing:block/terminal"
+    },
+    "facing=east": {
+      "model": "rattlecomputing:block/terminal",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "rattlecomputing:block/terminal",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "rattlecomputing:block/terminal",
+      "y": 270
+    }
+  }
+}

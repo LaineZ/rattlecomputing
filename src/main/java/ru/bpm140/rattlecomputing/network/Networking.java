@@ -4,6 +4,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import ru.bpm140.rattlecomputing.network.server.CPUStateHandler;
 import ru.bpm140.rattlecomputing.network.server.FirmwareUploadHandler;
 import ru.bpm140.rattlecomputing.network.server.OpenModuleScreenHandler;
+import ru.bpm140.rattlecomputing.network.server.OpenTerminalScreenHandler;
 import ru.bpm140.rattlecomputing.network.server.SelfDestructHandler;
 import ru.bpm140.rattlecomputing.network.server.SetCPUStatusHandler;
 import ru.bpm140.rattlecomputing.network.server.SetAddressHandler;
@@ -19,6 +20,7 @@ public class Networking {
         CPUStateHandler.register(registrar);
         TextScreenPacketHandler.register(registrar);
         OpenModuleScreenHandler.register(registrar);
+        OpenTerminalScreenHandler.register(registrar);
         SetAddressHandler.register(registrar);
     }
 }

@@ -5,6 +5,9 @@ import net.minecraft.core.BlockPos;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import ru.bpm140.rattlecomputing.screens.AddressSetupScreen;
+import ru.bpm140.rattlecomputing.screens.TerminalScreen;
+
+import java.util.List;
 
 @OnlyIn(Dist.CLIENT)
 public final class ClientPacketHandler {
@@ -13,6 +16,10 @@ public final class ClientPacketHandler {
 
     public static void openModuleScreen(BlockPos pos, int address) {
         Minecraft.getInstance().setScreen(new AddressSetupScreen(pos, address));
+    }
+
+    public static void openTerminalScreen(BlockPos pos, List<String> lines) {
+        Minecraft.getInstance().setScreen(new TerminalScreen(pos, lines));
     }
 
     public static void refreshBlockRender(BlockPos pos) {

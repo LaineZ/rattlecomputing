@@ -29,9 +29,7 @@ import ru.bpm140.rattlecomputing.items.MemoryModuleItem;
 import ru.bpm140.rattlecomputing.items.RackModuleItem;
 import ru.bpm140.rattlecomputing.menus.McuBlockMenu;
 import ru.bpm140.rattlecomputing.network.packets.CPUStatePacket;
-import ru.bpm140.rattlecomputing.network.packets.TextScreenPacket;
 import ru.bpm140.rattlecomputing.network.store.CPUClientStore;
-import ru.bpm140.rattlecomputing.soc.AnsiTerminal;
 import ru.bpm140.rattlecomputing.soc.CpuScheduler;
 import ru.bpm140.rattlecomputing.soc.LSBusNetwork;
 import ru.bpm140.rattlecomputing.soc.SystemOnChip;
@@ -39,7 +37,6 @@ import ru.bpm140.rottenmangal.CPUStatus;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -53,9 +50,7 @@ public class MCURackBlockEntity extends BaseContainerBlockEntity {
     public static final int EXPANSION_MEMORY_SIZE = 128 * 1024;
 
     public final SystemOnChip soc = new SystemOnChip();
-    private final AnsiTerminal terminal = new AnsiTerminal();
     private boolean registered = false;
-    private List<String> lastSentTerminal = List.of();
     private CPUStatus.CPUState lastSentState = null;
     private final AtomicBoolean sliceInProgress = new AtomicBoolean(false);
     private final Map<BlockPos, Integer> attachedBusAddresses = new HashMap<>();
@@ -84,7 +79,6 @@ public class MCURackBlockEntity extends BaseContainerBlockEntity {
 
     public MCURackBlockEntity(BlockPos pos, BlockState blockState) {
         super(Rattlecomputing.MCU_RACK_BLOCK_ENTITY.get(), pos, blockState);
-        soc.uartDevice.addListener(this::handleUartChar);
     }
 
     public enum InsertResult {
@@ -337,8 +331,6 @@ public class MCURackBlockEntity extends BaseContainerBlockEntity {
         boolean changed = false;
 
         if (soc.consumeResetRequested()) {
-            terminal.reset();
-            soc.uartDevice.clear();
             soc.markCpuStateChanged();
             changed = true;
         }
@@ -359,7 +351,7 @@ public class MCURackBlockEntity extends BaseContainerBlockEntity {
         }
 
         if (changed) {
-            soc.publishPeripherals(terminal.getLines(), soc.cpu.getState());
+            soc.publishPeripherals(soc.cpu.getState());
         }
     }
 
@@ -425,38 +417,18 @@ public class MCURackBlockEntity extends BaseContainerBlockEntity {
             refreshBus();
         }
 
-        if (soc.uartDevice.flush()) {
-            soc.publishPeripherals(terminal.getLines(), soc.cpu.getState());
-        }
-
         var snap = soc.drainPeripherals();
         if (snap == null) {
             return;
         }
 
-        boolean dirty = false;
-
         if (soc.consumeCpuStateChanged() || snap.state() != lastSentState) {
             lastSentState = snap.state();
-            dirty = true;
             PacketDistributor.sendToPlayersTrackingChunk(
                     (ServerLevel) getLevel(),
                     new ChunkPos(getBlockPos()),
                     new CPUStatePacket(getBlockPos(), snap.state())
             );
-        }
-
-        if (!snap.terminal().equals(lastSentTerminal)) {
-            lastSentTerminal = snap.terminal();
-            dirty = true;
-            PacketDistributor.sendToPlayersTrackingChunk(
-                    (ServerLevel) getLevel(),
-                    new ChunkPos(getBlockPos()),
-                    new TextScreenPacket(getBlockPos(), snap.terminal())
-            );
-        }
-
-        if (dirty) {
             setChanged();
         }
     }
@@ -521,10 +493,6 @@ public class MCURackBlockEntity extends BaseContainerBlockEntity {
                 Rattlecomputing.LOGGER.warn("Bus address {} is already in use at {}", address, entry.getKey());
             }
         }
-    }
-
-    private void handleUartChar(char c) {
-        terminal.write(c);
     }
 
     public void toggleSoc(ServerPlayer interactionPlayer) {
@@ -600,18 +568,6 @@ public class MCURackBlockEntity extends BaseContainerBlockEntity {
         if (tag.contains("inv")) {
             inventory.deserializeNBT(provider, tag.getCompound("inv"));
         }
-
-        if (tag.contains("terminal")) {
-            var term = tag.getCompound("terminal");
-            List<String> rows = new ArrayList<>();
-            for (int i = 0; i < AnsiTerminal.ROWS; i++) {
-                rows.add(term.contains("l" + i) ? term.getString("l" + i) : "");
-            }
-            terminal.setScreen(rows);
-            if (term.contains("cursor_row") && term.contains("cursor_col")) {
-                terminal.setCursor(term.getInt("cursor_row"), term.getInt("cursor_col"));
-            }
-        }
     }
 
     @Override
@@ -622,15 +578,6 @@ public class MCURackBlockEntity extends BaseContainerBlockEntity {
 
         var cpuTag = withPausedCpu(() -> soc.serializeNBT(provider));
         tag.put("cpustate", cpuTag);
-
-        var term = new CompoundTag();
-        var terminalLines = terminal.getLines();
-        for (int i = 0; i < terminalLines.size(); i++) {
-            term.putString("l" + i, terminalLines.get(i));
-        }
-        term.putInt("cursor_row", terminal.getCursorRow());
-        term.putInt("cursor_col", terminal.getCursorCol());
-        tag.put("terminal", term);
     }
 
     private void saveModules(CompoundTag tag, HolderLookup.Provider provider) {
@@ -657,12 +604,6 @@ public class MCURackBlockEntity extends BaseContainerBlockEntity {
     public CompoundTag getUpdateTag(HolderLookup.Provider provider) {
         CompoundTag tag = new CompoundTag();
         tag.put("cpustate", soc.serializeUpdateTag(provider));
-
-        var term = new CompoundTag();
-        for (int i = 0; i < terminal.getLines().size(); i++) {
-            term.putString("l" + i, terminal.getLines().get(i));
-        }
-        tag.put("terminal", term);
         saveModules(tag, provider);
         return tag;
     }
@@ -677,14 +618,10 @@ public class MCURackBlockEntity extends BaseContainerBlockEntity {
             if (tag.contains("cpustate")) {
                 var cpuTag = tag.getCompound("cpustate");
                 var state = CPUStatus.CPUState.values()[cpuTag.getByte("state")];
-                List<String> terminal = new ArrayList<>();
-                if (tag.contains("terminal")) {
-                    var term = tag.getCompound("terminal");
-                    for (int i = 0; term.contains("l" + i); i++) {
-                        terminal.add(term.getString("l" + i));
-                    }
-                }
-                CPUClientStore.applyFull(getBlockPos(), new CPUClientStore.CpuSnapshot(state, terminal));
+                CPUClientStore.applyFull(
+                        getBlockPos(),
+                        new CPUClientStore.CpuSnapshot(state, List.of())
+                );
             }
 
             if (level != null && level.isClientSide) {
