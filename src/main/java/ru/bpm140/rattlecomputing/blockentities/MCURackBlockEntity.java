@@ -146,7 +146,7 @@ public class MCURackBlockEntity extends BaseContainerBlockEntity {
             return check;
         }
 
-        int oldRamCount = countMemoryModules();
+        int oldRamCount = countModules(moduleItem);
         int slot = findFreeSlot();
         modules.set(slot, stack.copyWithCount(1));
         handleModulesChanged(oldRamCount);
@@ -165,7 +165,7 @@ public class MCURackBlockEntity extends BaseContainerBlockEntity {
             return ItemStack.EMPTY;
         }
 
-        int oldRamCount = countMemoryModules();
+        int oldRamCount = countModules(MemoryModuleItem.class);
         modules.set(slot, ItemStack.EMPTY);
         handleModulesChanged(oldRamCount);
         contentsChanged();
@@ -243,11 +243,11 @@ public class MCURackBlockEntity extends BaseContainerBlockEntity {
         return count;
     }
 
-    private int countMemoryModules() {
+    private <T> int countModules(Class<T> type) {
         int count = 0;
 
         for (ItemStack stack : modules) {
-            if (stack.getItem() instanceof MemoryModuleItem) {
+            if (type.isInstance(stack.getItem())) {
                 count++;
             }
         }
@@ -266,7 +266,7 @@ public class MCURackBlockEntity extends BaseContainerBlockEntity {
     }
 
     private void handleModulesChanged(int oldRamCount) {
-        int ramCount = countMemoryModules();
+        int ramCount = countModules(MemoryModuleItem.class);
 
         if (oldRamCount != ramCount) {
             soc.addAdditionalRAM(ramCount * EXPANSION_MEMORY_SIZE);
@@ -563,7 +563,7 @@ public class MCURackBlockEntity extends BaseContainerBlockEntity {
         Level level = getLevel();
 
         if (level instanceof ServerLevel serverLevel) {
-            soc.addAdditionalRAM(countMemoryModules() * EXPANSION_MEMORY_SIZE);
+            soc.addAdditionalRAM(countModules(MemoryModuleItem.class) * EXPANSION_MEMORY_SIZE);
             soc.deserializeNBTFile(serverLevel);
             requestBusRescan();
         }

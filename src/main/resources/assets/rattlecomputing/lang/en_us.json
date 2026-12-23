@@ -16,6 +16,6 @@
     "gui.rattlecomputing.address_label": "Address",
     "gui.rattlecomputing.bus_address": "Bus address: %s",
     "gui.rattlecomputing.configure_address": "[%s] to configure address",
-    "subtitles.rattlecomputing.screwdriver": "Something screwed",
+    "subtitles.rattlecomputing.screwdriver": "Screwdriver used",
     "subtitles.rattlecomputing.module_insert": "Module inserted"
 }
