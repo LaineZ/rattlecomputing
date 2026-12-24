@@ -12,21 +12,22 @@ import ru.bpm140.rattlecomputing.Rattlecomputing;
 import java.util.Arrays;
 
 public class TextScreen implements Renderable {
-    private final int x;
-    private final int y;
+    private int x;
+    private int y;
     private final int charWidth;
     private final int charHeight;
 
-    private final int width;
-    private final int height;
+    public final int width;
+    public final int height;
     // use int for proper utf-8 handling 1 element - one code point
     private int[][] screen;
 
-    private static final int LEFT_BORDER_COLOR = 0xFF373737;
-    private static final int RIGHT_BORDER_COLOR = 0xFF555555;
+    private static final int LEFT_BORDER_COLOR = 0xFF4f3118;
+    private static final int RIGHT_BORDER_COLOR = 0xFF492f17;
     private static final int FONT_WIDTH = 4;
     private static final int FONT_HEIHGT = 8;
-    private static final int BACKGROUND_COLOR = 0xFF000000;
+    private static final int BACKGROUND_COLOR = 0xFF111111;
+    private static final int FOREGROUND_COLOR = 0xFFe4f6ff;
 
     private static final ResourceLocation FONT = ResourceLocation.fromNamespaceAndPath(Rattlecomputing.MODID,
             "unscii");
@@ -42,6 +43,11 @@ public class TextScreen implements Renderable {
         this.height = (charHeight * FONT_HEIHGT + 2);
         this.screen = new int[charHeight][charWidth];
         clear();
+    }
+
+    public void setPosition(int x, int y) {
+        this.x = x;
+        this.y = y;
     }
 
     public void clear() {
@@ -89,15 +95,8 @@ public class TextScreen implements Renderable {
         // bottom horizontal
         guiGraphics.hLine(x, x + width - 2, y + height - 1, RIGHT_BORDER_COLOR);
         // left vertical
-        int halfHeight = height / 2;
-        int top = y + (height - halfHeight) / 2;
-        int bottom = top + halfHeight - 1;
-        guiGraphics.vLine(x - 1, top, bottom, LEFT_BORDER_COLOR);
         guiGraphics.vLine(x, y, y + height - 1, LEFT_BORDER_COLOR);
         // right vertical
-        top = y + (height - halfHeight) / 2;
-        bottom = top + halfHeight - 1;
-        guiGraphics.vLine(x + width, top, bottom, LEFT_BORDER_COLOR);
         guiGraphics.vLine(x + width - 1, y, y + height, LEFT_BORDER_COLOR);
         // background!
         guiGraphics.fill(x + 1, y + 1, x + width - 1, y + height - 1, BACKGROUND_COLOR);
@@ -123,7 +122,7 @@ public class TextScreen implements Renderable {
                         component,
                         charX,
                         charY,
-                        0xFF00FF00,
+                        FOREGROUND_COLOR,
                         false
                 );
 

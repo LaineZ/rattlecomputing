@@ -13,17 +13,13 @@ import ru.bpm140.rattlecomputing.soc.TerminalEmulator;
 import java.util.List;
 
 @OnlyIn(Dist.CLIENT)
-public class TerminalScreen extends Screen implements CPUClientStore.CpuListener {
-    private static final int FONT_WIDTH = 8;
-    private static final int FONT_HEIGHT = 16;
-
+public class TerminalBlockScreen extends Screen implements CPUClientStore.CpuListener {
     private final BlockPos pos;
     private final List<String> initialLines;
     private TextScreen terminal;
-    private int terminalY;
     private boolean subscribed;
 
-    public TerminalScreen(BlockPos pos, List<String> lines) {
+    public TerminalBlockScreen(BlockPos pos, List<String> lines) {
         super(Component.translatable("block.rattlecomputing.terminal"));
         this.pos = pos;
         this.initialLines = List.copyOf(lines);
@@ -33,11 +29,12 @@ public class TerminalScreen extends Screen implements CPUClientStore.CpuListener
     protected void init() {
         super.init();
 
-        int screenWidth = TerminalEmulator.COLS * FONT_WIDTH + 2;
-        int screenHeight = TerminalEmulator.ROWS * FONT_HEIGHT + 2;
-        int x = (width - screenWidth) / 2;
-        terminalY = (height - screenHeight) / 2;
-        terminal = new TextScreen(x, terminalY, TerminalEmulator.COLS, TerminalEmulator.ROWS);
+        terminal = new TextScreen(0, 0, TerminalEmulator.COLS, TerminalEmulator.ROWS);
+
+        int terminalY = (height - terminal.height) / 2;
+        int terminalX = (width - terminal.width) / 2;
+
+        terminal.setPosition(terminalX, terminalY);
         addRenderableOnly(terminal);
         applyTerminal(initialLines);
 
@@ -51,13 +48,6 @@ public class TerminalScreen extends Screen implements CPUClientStore.CpuListener
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
-        guiGraphics.drawCenteredString(
-                this.font,
-                this.title,
-                this.width / 2,
-                Math.max(8, terminalY - 14),
-                0xFFFFFF
-        );
     }
 
     @Override

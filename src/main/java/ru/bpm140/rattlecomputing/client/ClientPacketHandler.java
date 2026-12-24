@@ -5,7 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import ru.bpm140.rattlecomputing.screens.AddressSetupScreen;
-import ru.bpm140.rattlecomputing.screens.TerminalScreen;
+import ru.bpm140.rattlecomputing.screens.TerminalBlockScreen;
 
 import java.util.List;
 
@@ -19,7 +19,7 @@ public final class ClientPacketHandler {
     }
 
     public static void openTerminalScreen(BlockPos pos, List<String> lines) {
-        Minecraft.getInstance().setScreen(new TerminalScreen(pos, lines));
+        Minecraft.getInstance().setScreen(new TerminalBlockScreen(pos, lines));
     }
 
     public static void refreshBlockRender(BlockPos pos) {
