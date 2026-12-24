@@ -1,5 +1,8 @@
 package ru.bpm140.rattlecomputing.soc;
 
+import com.ibm.icu.lang.UCharacter;
+import com.ibm.icu.lang.UProperty;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -17,6 +20,7 @@ public class TerminalEmulator {
     private State state = State.NORMAL;
     private final StringBuilder params = new StringBuilder();
     private boolean dirty = false;
+    private static final int CONTINUATION = -1;
 
     public TerminalEmulator() {
         clear();
@@ -71,7 +75,7 @@ public class TerminalEmulator {
     }
 
     public int getCursorCol() {
-        return cursorCol;
+        return Math.min(cursorCol, COLS - 1);
     }
 
     public void setCursor(int row, int col) {
@@ -180,9 +184,34 @@ public class TerminalEmulator {
     }
 
     private void putChar(int codePoint) {
+        int width = displayWidth(codePoint);
+
+        if (cursorCol + width > COLS) {
+            newline();
+        }
+
         screen[cursorRow][cursorCol] = codePoint;
-        cursorCol = Math.min(cursorCol + 1, COLS - 1);
+
+        if (width == 2) {
+            screen[cursorRow][cursorCol + 1] = SPACE;
+        }
+
+        cursorCol += width;
         markDirty();
+    }
+
+    public static int displayWidth(int codePoint) {
+        return isWide(codePoint) ? 2 : 1;
+    }
+
+    public static boolean isWide(int codePoint) {
+        int width = UCharacter.getIntPropertyValue(
+                codePoint,
+                UProperty.EAST_ASIAN_WIDTH
+        );
+
+        return width == UCharacter.EastAsianWidth.WIDE
+                || width == UCharacter.EastAsianWidth.FULLWIDTH;
     }
 
     private void newline() {

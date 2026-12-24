@@ -1,13 +1,13 @@
 package ru.bpm140.rattlecomputing.gui.components;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import ru.bpm140.rattlecomputing.Rattlecomputing;
+import ru.bpm140.rattlecomputing.soc.TerminalEmulator;
 
 import java.util.Arrays;
 
@@ -24,8 +24,8 @@ public class TextScreen implements Renderable {
 
     private static final int LEFT_BORDER_COLOR = 0xFF4f3118;
     private static final int RIGHT_BORDER_COLOR = 0xFF492f17;
-    private static final int FONT_WIDTH = 4;
-    private static final int FONT_HEIHGT = 8;
+    private static final int FONT_WIDTH = 8;
+    private static final int FONT_HEIHGT = 16;
     private static final int BACKGROUND_COLOR = 0xFF111111;
     private static final int FOREGROUND_COLOR = 0xFFe4f6ff;
 
@@ -39,8 +39,8 @@ public class TextScreen implements Renderable {
         this.charHeight = charHeight;
         this.charWidth = charWidth;
 
-        this.width = (charWidth * FONT_WIDTH + 2);
-        this.height = (charHeight * FONT_HEIHGT + 2);
+        this.width = (charWidth * (FONT_WIDTH / 2) + 2);
+        this.height = (charHeight * (FONT_HEIHGT / 2) + 2);
         this.screen = new int[charHeight][charWidth];
         clear();
     }
@@ -70,17 +70,6 @@ public class TextScreen implements Renderable {
         }
     }
 
-    private int getCharWidth(int codePoint) {
-        Font font = Minecraft.getInstance().font;
-
-        int width = font.width(
-                Component.literal(toGlyphString(codePoint))
-                        .withStyle(STYLE)
-        );
-
-        return width > FONT_WIDTH ? 2 : 1;
-    }
-
     private static String toGlyphString(int codePoint) {
         if (!Character.isValidCodePoint(codePoint)) {
             return "�";
@@ -101,6 +90,10 @@ public class TextScreen implements Renderable {
         // background!
         guiGraphics.fill(x + 1, y + 1, x + width - 1, y + height - 1, BACKGROUND_COLOR);
         // font render, forget me for this shit
+
+        int fontWidth = FONT_WIDTH / 2;
+        int fontHeight = FONT_HEIHGT / 2;
+
         for (int row = 0; row < charHeight; row++) {
             int charX = x + 2;
 
@@ -108,11 +101,11 @@ public class TextScreen implements Renderable {
                 int codePoint = screen[row][col];
 
                 if (codePoint == ' ') {
-                    charX += FONT_WIDTH;
+                    charX += fontWidth;
                     continue;
                 }
 
-                int charY = y + 1 + row * FONT_HEIHGT;
+                int charY = y + 1 + row * fontHeight;
 
                 Component component = Component.literal(toGlyphString(codePoint))
                         .withStyle(STYLE);
@@ -126,15 +119,18 @@ public class TextScreen implements Renderable {
                         false
                 );
 
-                int cellWidth = getCharWidth(codePoint);
 
-                charX += FONT_WIDTH * cellWidth;
+                //guiGraphics.fill(charX, charY, charX + 8, charY + 16, 0x22FF0000);
+                guiGraphics.fill(charX, charY, charX, charY, 0xFFFF0000);
 
-                if (cellWidth == 2 && col + 1 < charWidth) {
+
+                int cellWidth = TerminalEmulator.displayWidth(codePoint);
+                charX += fontWidth * cellWidth;
+
+                if (cellWidth == 2 && col + 1 < charWidth && screen[row][col + 1] == ' ') {
                     col++;
                 }
             }
         }
-
     }
 }
