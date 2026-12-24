@@ -3,7 +3,14 @@
     {
       "type": "unihex",
       "hex_file": "rattlecomputing:fonts/unscii-16.zip",
-      "size_overrides": []
+      "size_overrides": [
+        {
+          "from": "「",
+          "to": "」",
+          "left": 0,
+          "right": 15
+        }
+      ]
     }
   ]
 }
