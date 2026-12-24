@@ -1,0 +1,9 @@
+{
+  "providers": [
+    {
+      "type": "unihex",
+      "hex_file": "rattlecomputing:fonts/unscii-16.zip",
+      "size_overrides": []
+    }
+  ]
+}

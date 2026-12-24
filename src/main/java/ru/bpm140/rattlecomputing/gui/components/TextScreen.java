@@ -19,17 +19,18 @@ public class TextScreen implements Renderable {
 
     private final int width;
     private final int height;
-    private char[][] screen;
+    // use int for proper utf-8 handling 1 element - one code point
+    private int[][] screen;
 
     private static final int LEFT_BORDER_COLOR = 0xFF373737;
     private static final int RIGHT_BORDER_COLOR = 0xFF555555;
     private static final int FONT_WIDTH = 4;
-    private static final int FONT_HEIHGT = 6;
+    private static final int FONT_HEIHGT = 8;
     private static final int BACKGROUND_COLOR = 0xFF000000;
 
-    private static final ResourceLocation SMALL_FONT = ResourceLocation.fromNamespaceAndPath(Rattlecomputing.MODID,
-            "4x6");
-    private static final Style STYLE = Style.EMPTY.withFont(SMALL_FONT);
+    private static final ResourceLocation FONT = ResourceLocation.fromNamespaceAndPath(Rattlecomputing.MODID,
+            "unscii");
+    private static final Style STYLE = Style.EMPTY.withFont(FONT);
 
     public TextScreen(int x, int y, int charWidth, int charHeight) {
         this.x = x;
@@ -39,7 +40,7 @@ public class TextScreen implements Renderable {
 
         this.width = (charWidth * FONT_WIDTH + 2);
         this.height = (charHeight * FONT_HEIHGT + 2);
-        this.screen = new char[charHeight][charWidth];
+        this.screen = new int[charHeight][charWidth];
         clear();
     }
 
@@ -51,18 +52,34 @@ public class TextScreen implements Renderable {
 
     public void setLine(int row, String text) {
         if (row < 0 || row >= charHeight) return;
-        char[] chars = text.toCharArray();
-        int len = Math.min(chars.length, charWidth);
-        System.arraycopy(chars, 0, screen[row], 0, len);
-        for (int i = len; i < charWidth; i++) {
-            screen[row][i] = ' ';
+        int[] codePoints = text.codePoints().toArray();
+        int len = Math.min(codePoints.length, charWidth);
+        System.arraycopy(codePoints, 0, screen[row], 0, len);
+        Arrays.fill(screen[row], len, charWidth, ' ');
+    }
+
+    public void setChar(int row, int col, int codePoint) {
+        if (row >= 0 && row < charHeight && col >= 0 && col < charWidth) {
+            screen[row][col] = codePoint;
         }
     }
 
-    public void setChar(int row, int col, char ch) {
-        if (row >= 0 && row < charHeight && col >= 0 && col < charWidth) {
-            screen[row][col] = ch;
+    private int getCharWidth(int codePoint) {
+        Font font = Minecraft.getInstance().font;
+
+        int width = font.width(
+                Component.literal(toGlyphString(codePoint))
+                        .withStyle(STYLE)
+        );
+
+        return width > FONT_WIDTH ? 2 : 1;
+    }
+
+    private static String toGlyphString(int codePoint) {
+        if (!Character.isValidCodePoint(codePoint)) {
+            return "�";
         }
+        return new String(Character.toChars(codePoint));
     }
 
     @Override
@@ -86,29 +103,37 @@ public class TextScreen implements Renderable {
         guiGraphics.fill(x + 1, y + 1, x + width - 1, y + height - 1, BACKGROUND_COLOR);
         // font render, forget me for this shit
         for (int row = 0; row < charHeight; row++) {
+            int charX = x + 2;
+
             for (int col = 0; col < charWidth; col++) {
-                char ch = screen[row][col];
-                if (ch == ' ') continue;
+                int codePoint = screen[row][col];
 
-                int charX = x + 2 + col * FONT_WIDTH;
-                int charY = y - 1 + row * FONT_HEIHGT;
+                if (codePoint == ' ') {
+                    charX += FONT_WIDTH;
+                    continue;
+                }
 
-                Component charComponent = Component.literal(String.valueOf(ch))
+                int charY = y + 1 + row * FONT_HEIHGT;
+
+                Component component = Component.literal(toGlyphString(codePoint))
                         .withStyle(STYLE);
 
-                Font font = Minecraft.getInstance().font;
-
-                font.drawInBatch(
-                        charComponent,
-                        charX, charY,
-                        0x00FF00,
-                        false,
-                        guiGraphics.pose().last().pose(),
-                        guiGraphics.bufferSource(),
-                        Font.DisplayMode.NORMAL,
-                        0,
-                        15728880
+                guiGraphics.drawString(
+                        Minecraft.getInstance().font,
+                        component,
+                        charX,
+                        charY,
+                        0xFF00FF00,
+                        false
                 );
+
+                int cellWidth = getCharWidth(codePoint);
+
+                charX += FONT_WIDTH * cellWidth;
+
+                if (cellWidth == 2 && col + 1 < charWidth) {
+                    col++;
+                }
             }
         }
 

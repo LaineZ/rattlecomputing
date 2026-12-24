@@ -8,14 +8,14 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import ru.bpm140.rattlecomputing.gui.components.TextScreen;
 import ru.bpm140.rattlecomputing.network.store.CPUClientStore;
-import ru.bpm140.rattlecomputing.soc.AnsiTerminal;
+import ru.bpm140.rattlecomputing.soc.TerminalEmulator;
 
 import java.util.List;
 
 @OnlyIn(Dist.CLIENT)
 public class TerminalScreen extends Screen implements CPUClientStore.CpuListener {
-    private static final int FONT_WIDTH = 4;
-    private static final int FONT_HEIGHT = 6;
+    private static final int FONT_WIDTH = 8;
+    private static final int FONT_HEIGHT = 16;
 
     private final BlockPos pos;
     private final List<String> initialLines;
@@ -33,11 +33,11 @@ public class TerminalScreen extends Screen implements CPUClientStore.CpuListener
     protected void init() {
         super.init();
 
-        int screenWidth = AnsiTerminal.COLS * FONT_WIDTH + 2;
-        int screenHeight = AnsiTerminal.ROWS * FONT_HEIGHT + 2;
+        int screenWidth = TerminalEmulator.COLS * FONT_WIDTH + 2;
+        int screenHeight = TerminalEmulator.ROWS * FONT_HEIGHT + 2;
         int x = (width - screenWidth) / 2;
         terminalY = (height - screenHeight) / 2;
-        terminal = new TextScreen(x, terminalY, AnsiTerminal.COLS, AnsiTerminal.ROWS);
+        terminal = new TextScreen(x, terminalY, TerminalEmulator.COLS, TerminalEmulator.ROWS);
         addRenderableOnly(terminal);
         applyTerminal(initialLines);
 
@@ -82,7 +82,7 @@ public class TerminalScreen extends Screen implements CPUClientStore.CpuListener
             return;
         }
 
-        for (int i = 0; i < AnsiTerminal.ROWS; i++) {
+        for (int i = 0; i < TerminalEmulator.ROWS; i++) {
             terminal.setLine(i, i < lines.size() ? lines.get(i) : "");
         }
     }

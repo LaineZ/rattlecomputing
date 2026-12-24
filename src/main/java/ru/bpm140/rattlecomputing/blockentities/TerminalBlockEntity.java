@@ -10,7 +10,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import ru.bpm140.rattlecomputing.Rattlecomputing;
 import ru.bpm140.rattlecomputing.network.packets.TextScreenPacket;
 import ru.bpm140.rattlecomputing.network.store.CPUClientStore;
-import ru.bpm140.rattlecomputing.soc.AnsiTerminal;
+import ru.bpm140.rattlecomputing.soc.TerminalEmulator;
 import ru.bpm140.rottenmangal.lsbus.LSDevice;
 import ru.bpm140.rottenmangal.lsbus.devices.UartDevice;
 
@@ -21,7 +21,7 @@ public class TerminalBlockEntity extends LSBusBlockEntity {
     public static final int BUS_TYPE = UartDevice.BUS_TYPE;
 
     private final UartDevice device = new TerminalUartDevice();
-    private final AnsiTerminal terminal = new AnsiTerminal();
+    private final TerminalEmulator terminal = new TerminalEmulator();
     private volatile boolean terminalResetPending = true;
     private boolean terminalDirty = true;
     private List<String> lastSentTerminal = List.of();
@@ -90,7 +90,7 @@ public class TerminalBlockEntity extends LSBusBlockEntity {
             var term = tag.getCompound("terminal");
             List<String> rows = new ArrayList<>();
 
-            for (int i = 0; i < AnsiTerminal.ROWS; i++) {
+            for (int i = 0; i < TerminalEmulator.ROWS; i++) {
                 rows.add(term.contains("l" + i) ? term.getString("l" + i) : "");
             }
 
@@ -126,7 +126,7 @@ public class TerminalBlockEntity extends LSBusBlockEntity {
         var term = tag.getCompound("terminal");
         List<String> rows = new ArrayList<>();
 
-        for (int i = 0; i < AnsiTerminal.ROWS; i++) {
+        for (int i = 0; i < TerminalEmulator.ROWS; i++) {
             rows.add(term.contains("l" + i) ? term.getString("l" + i) : "");
         }
 

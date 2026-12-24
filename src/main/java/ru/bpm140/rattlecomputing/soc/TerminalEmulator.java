@@ -4,28 +4,29 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-public class AnsiTerminal {
+public class TerminalEmulator {
     public static final int ROWS = 25;
     public static final int COLS = 80;
 
     private enum State { NORMAL, ESC, CSI }
 
-    private final char[][] screen = new char[ROWS][COLS];
+    private static final int SPACE = ' ';
+    private final int[][] screen = new int[ROWS][COLS];
     private int cursorRow = 0;
     private int cursorCol = 0;
     private State state = State.NORMAL;
     private final StringBuilder params = new StringBuilder();
     private boolean dirty = false;
 
-    public AnsiTerminal() {
+    public TerminalEmulator() {
         clear();
     }
 
-    public void write(char c) {
+    public void write(int codePoint) {
         switch (state) {
-            case NORMAL -> handleNormal(c);
-            case ESC -> handleEsc(c);
-            case CSI -> handleCsi(c);
+            case NORMAL -> handleNormal(codePoint);
+            case ESC -> handleEsc(codePoint);
+            case CSI -> handleCsi(codePoint);
         }
     }
 
@@ -39,19 +40,27 @@ public class AnsiTerminal {
     public List<String> getLines() {
         List<String> lines = new ArrayList<>(ROWS);
         for (int row = 0; row < ROWS; row++) {
-            lines.add(new String(screen[row]));
+            StringBuilder line = new StringBuilder(COLS);
+            for (int col = 0; col < COLS; col++) {
+                line.appendCodePoint(screen[row][col]);
+            }
+            lines.add(line.toString());
         }
         return lines;
     }
 
     public void setScreen(List<String> rows) {
         for (int row = 0; row < ROWS; row++) {
-            Arrays.fill(screen[row], ' ');
+            Arrays.fill(screen[row], SPACE);
             if (row < rows.size()) {
-                String text = rows.get(row);
-                int len = Math.min(text.length(), COLS);
-                for (int col = 0; col < len; col++) {
-                    screen[row][col] = text.charAt(col);
+                int col = 0;
+                for (int codePoint : rows.get(row).codePoints().toArray()) {
+                    if (col >= COLS) {
+                        break;
+                    }
+                    if (Character.isValidCodePoint(codePoint)) {
+                        screen[row][col++] = codePoint;
+                    }
                 }
             }
         }
@@ -80,18 +89,18 @@ public class AnsiTerminal {
 
     private void clear() {
         for (int row = 0; row < ROWS; row++) {
-            Arrays.fill(screen[row], ' ');
+            Arrays.fill(screen[row], SPACE);
         }
         cursorRow = 0;
         cursorCol = 0;
     }
 
-    private void handleNormal(char c) {
-        if (c == 0x1B) {
+    private void handleNormal(int codePoint) {
+        if (codePoint == 0x1B) {
             state = State.ESC;
             return;
         }
-        switch (c) {
+        switch (codePoint) {
             case '\r' -> {
                 cursorCol = 0;
                 markDirty();
@@ -100,20 +109,20 @@ public class AnsiTerminal {
             case '\b', 127 -> {
                 if (cursorCol > 0) {
                     cursorCol--;
-                    screen[cursorRow][cursorCol] = ' ';
+                    screen[cursorRow][cursorCol] = SPACE;
                     markDirty();
                 }
             }
             default -> {
-                if (c >= 32 && c < 127) {
-                    putChar(c);
+                if (isPrintable(codePoint)) {
+                    putChar(codePoint);
                 }
             }
         }
     }
 
-    private void handleEsc(char c) {
-        if (c == '[') {
+    private void handleEsc(int codePoint) {
+        if (codePoint == '[') {
             params.setLength(0);
             state = State.CSI;
         } else {
@@ -121,18 +130,18 @@ public class AnsiTerminal {
         }
     }
 
-    private void handleCsi(char c) {
-        if (c >= '0' && c <= '9' || c == ';') {
-            params.append(c);
+    private void handleCsi(int codePoint) {
+        if (codePoint >= '0' && codePoint <= '9' || codePoint == ';') {
+            params.append((char) codePoint);
             return;
         }
-        if (c >= 0x40 && c <= 0x7E) {
-            dispatch(c);
+        if (codePoint >= 0x40 && codePoint <= 0x7E) {
+            dispatch((char) codePoint);
             state = State.NORMAL;
             params.setLength(0);
             return;
         }
-        if (c == 0x1B) {
+        if (codePoint == 0x1B) {
             params.setLength(0);
             state = State.ESC;
         }
@@ -170,8 +179,8 @@ public class AnsiTerminal {
         return result;
     }
 
-    private void putChar(char c) {
-        screen[cursorRow][cursorCol] = c;
+    private void putChar(int codePoint) {
+        screen[cursorRow][cursorCol] = codePoint;
         cursorCol = Math.min(cursorCol + 1, COLS - 1);
         markDirty();
     }
@@ -181,12 +190,18 @@ public class AnsiTerminal {
             for (int row = 1; row < ROWS; row++) {
                 System.arraycopy(screen[row], 0, screen[row - 1], 0, COLS);
             }
-            Arrays.fill(screen[ROWS - 1], ' ');
+            Arrays.fill(screen[ROWS - 1], SPACE);
         } else {
             cursorRow++;
         }
         cursorCol = 0;
         markDirty();
+    }
+
+    private static boolean isPrintable(int codePoint) {
+        return Character.isValidCodePoint(codePoint)
+                && !Character.isISOControl(codePoint)
+                && !(codePoint >= Character.MIN_SURROGATE && codePoint <= Character.MAX_SURROGATE);
     }
 
     private void markDirty() {
