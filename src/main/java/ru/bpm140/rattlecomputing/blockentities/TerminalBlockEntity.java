@@ -22,7 +22,7 @@ public class TerminalBlockEntity extends LSBusBlockEntity {
 
     private final UartDevice device = new TerminalUartDevice();
     private final TerminalEmulator terminal = new TerminalEmulator();
-    private volatile boolean terminalResetPending = true;
+    private volatile boolean terminalResetPending = false;
     private boolean terminalDirty = true;
     private List<String> lastSentTerminal = List.of();
 
@@ -99,6 +99,8 @@ public class TerminalBlockEntity extends LSBusBlockEntity {
             if (term.contains("cursor_row") && term.contains("cursor_col")) {
                 terminal.setCursor(term.getInt("cursor_row"), term.getInt("cursor_col"));
             }
+        } else {
+            this.terminalResetPending = true;
         }
 
         terminalDirty = true;
