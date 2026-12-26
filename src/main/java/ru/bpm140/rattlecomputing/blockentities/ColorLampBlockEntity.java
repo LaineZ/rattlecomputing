@@ -10,6 +10,8 @@ import ru.bpm140.rattlecomputing.Rattlecomputing;
 import ru.bpm140.rattlecomputing.blocks.ColorLampBlock;
 import ru.bpm140.rattlecomputing.client.ClientPacketHandler;
 import ru.bpm140.rottenmangal.lsbus.LSDevice;
+import ru.bpm140.rottenmangal.utils.ByteOYobstvo;
+
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class ColorLampBlockEntity extends LSBusBlockEntity {
@@ -137,13 +139,13 @@ public class ColorLampBlockEntity extends LSBusBlockEntity {
         }
 
         @Override
-        public int handle(int value, boolean read) {
+        public byte[] handle(byte[] value, boolean read) {
 
             if (!read) {
-                color.set(value & 0xFFFFFF);
+                color.set(ByteOYobstvo.fromBeBytes(value) & 0xFFFFFF);
             }
 
-            return color.get();
+            return ByteOYobstvo.toBeBytes(color.get());
         }
     }
 }

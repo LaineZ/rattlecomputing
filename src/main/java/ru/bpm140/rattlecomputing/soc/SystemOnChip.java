@@ -32,13 +32,13 @@ public class SystemOnChip implements INBTSerializable<CompoundTag> {
     public record PeripheralSnapshot(CPUStatus.CPUState state) {}
 
     public SystemOnChip() {
-        cpu.memory.add(new CPURAMRegion(BASE_MEMORY_SIZE));
+        cpu.memoryController.memory.add(new CPURAMRegion(BASE_MEMORY_SIZE, false));
     }
 
     public void addAdditionalRAM(int additional) {
         int targetSize = BASE_MEMORY_SIZE + additional;
 
-        for (Object obj : cpu.memory) {
+        for (Object obj : cpu.memoryController.memory) {
             if (obj instanceof CPURAMRegion cpuramRegion) {
                 cpuramRegion.resize(targetSize);
                 return;
@@ -122,7 +122,7 @@ public class SystemOnChip implements INBTSerializable<CompoundTag> {
             Files.createDirectories(worldDir);
             CompoundTag tag = new CompoundTag();
             int idx = 0;
-            for (MemoryRegion region : cpu.memory) {
+            for (MemoryRegion region : cpu.memoryController.memory) {
                 tag.putInt("mem_count" + idx, idx);
                 tag.putInt("mem_base" + idx, region.getBase());
                 tag.putInt("mem_size" + idx, region.getSize());
@@ -154,7 +154,7 @@ public class SystemOnChip implements INBTSerializable<CompoundTag> {
             for (int i = 0; i < regionCount; i++) {
                 int base = tag.getInt("mem_base" + i);
                 byte[] data = tag.getByteArray("mem_data" + i);
-                for (MemoryRegion region : cpu.memory) {
+                for (MemoryRegion region : cpu.memoryController.memory) {
                     if (region.getBase() == base) {
                         region.loadData(data);
                         break;

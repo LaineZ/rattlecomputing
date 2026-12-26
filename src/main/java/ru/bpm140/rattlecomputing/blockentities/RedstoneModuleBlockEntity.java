@@ -6,6 +6,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 import ru.bpm140.rattlecomputing.Rattlecomputing;
 import ru.bpm140.rottenmangal.lsbus.LSDevice;
+import ru.bpm140.rottenmangal.utils.ByteOYobstvo;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicIntegerArray;
@@ -86,8 +87,7 @@ public class RedstoneModuleBlockEntity extends LSBusBlockEntity {
         }
 
         @Override
-        public int handle(int value, boolean read) {
-
+        public byte[] handle(byte[] value, boolean read) {
             if (read) {
                 int result = 0;
 
@@ -95,18 +95,20 @@ public class RedstoneModuleBlockEntity extends LSBusBlockEntity {
                     result |= (input.get(side) & 0xF) << (side * 4);
                 }
 
-                return result;
+                return ByteOYobstvo.toLeBytes(result);
             }
 
+            int data = ByteOYobstvo.fromBeBytes(value);
+
             for (int side = 0; side < 6; side++) {
-                int newOutput = (value >>> (side * 4)) & 0xF;
+                int newOutput = (data >>> (side * 4)) & 0xF;
 
                 if (output.getAndSet(side, newOutput) != newOutput) {
                     outputDirty.set(true);
                 }
             }
 
-            return value & 0x00FF_FFFF;
+            return ByteOYobstvo.toLeBytes(data & 0x00FF_FFFF);
         }
     }
 }
