@@ -1,0 +1,15 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "rattlecomputing:font/ss_small.png",
+      "ascent": 8,
+      "height": 16,
+      "chars": [
+        " 123456",
+        "7890abc",
+        "def\u0000\u0000\u0000\u0000"
+      ]
+    }
+  ]
+}

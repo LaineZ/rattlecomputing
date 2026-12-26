@@ -1,16 +1,19 @@
 package ru.bpm140.rattlecomputing.screens;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
 import ru.bpm140.rattlecomputing.DisplayTexture;
+import ru.bpm140.rattlecomputing.Rattlecomputing;
 import ru.bpm140.rattlecomputing.menus.McuBlockMenu;
 import ru.bpm140.rattlecomputing.network.store.CPUClientStore;
 import ru.bpm140.rattlecomputing.network.packets.SetCPUStatusPacket;
@@ -24,6 +27,10 @@ public class McuBlockScreen extends AbstractContainerScreen<McuBlockMenu> implem
     private static final ResourceLocation CONTAINER_TEXTURE = ResourceLocation.fromNamespaceAndPath("rattlecomputing",
             "textures/gui/mcu_container.png");
     private final DisplayTexture displayTexture = new DisplayTexture(40, 34, "internaldisplay");
+
+    private static final ResourceLocation FONT = ResourceLocation.fromNamespaceAndPath(Rattlecomputing.MODID,
+            "ss_small");
+    private static final Style STYLE = Style.EMPTY.withFont(FONT);
 
     private static final int CONTAINER_TEXTURE_WIDTH = 176;
     private static final int CONTAINER_TEXTURE_HEIGHT = 166;
@@ -81,7 +88,20 @@ public class McuBlockScreen extends AbstractContainerScreen<McuBlockMenu> implem
             failLED.intensity = 0.0f;
         }
 
-        // TODO: Texture update
+
+
+        Component component = Component.literal("deadbeef").withStyle(STYLE);
+
+        guiGraphics.drawString(
+                Minecraft.getInstance().font,
+                component,
+                10,
+                10,
+                0xFFFF0000,
+                false
+        );
+
+
         guiGraphics.blit(displayTexture.getId(), leftPos + 109, topPos + 16, 0, 0,
                 displayTexture.getWidth(), displayTexture.getHeight(), displayTexture.getWidth(), displayTexture.getHeight());
     }
